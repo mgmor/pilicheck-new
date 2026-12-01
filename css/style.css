@@ -1,0 +1,109 @@
+/* ------------------------------
+   FONTS (stored locally for offline use)
+   ------------------------------ */
+
+@font-face {
+    font-family: "Roboto Mono";
+    src: url("../fonts/RobotoMono-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-display: swap;
+}
+
+/* ------------------------------
+   PAGE BASICS
+   ------------------------------ */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* Makes the "hidden" attribute win over display: flex */
+[hidden] {
+    display: none !important;
+}
+
+body {
+    background-color: #EAFFD3;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+}
+
+/* Every screen fills the whole viewport */
+.screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: opacity 0.4s ease;
+}
+
+/* Used to fade a screen out */
+.screen.faded {
+    opacity: 0;
+}
+
+/* Quicker fade used when switching languages */
+.screen.quick-fade {
+    transition-duration: 0.15s;
+}
+
+/* ------------------------------
+   E.CONTINUESCREEN
+   ------------------------------ */
+
+/* Spacers keep the same vertical proportions as the design (390x844) */
+.spacer-top {
+    flex: 206 1 0;
+}
+
+.spacer-middle {
+    flex: 244 1 0;
+    min-height: 24px;
+}
+
+.spacer-bottom {
+    flex: 0 0 71px;
+}
+
+.logo {
+    width: 184px;
+    height: 160px;
+}
+
+/* Blue "Continue" button */
+#continueBtn {
+    width: 200px;
+    height: 60px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(to right, #779CFF, #4F7CF3);
+    box-shadow: 0 0 16px rgba(100, 141, 249, 0.55);
+    color: #FFFFFF;
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+/* Flag buttons: same box size so the flag stays in the same spot */
+.lang-btn {
+    width: 125px;
+    height: 96px;
+    margin-top: 7px;
+    border: none;
+    background: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.lang-btn img {
+    display: block;
+}

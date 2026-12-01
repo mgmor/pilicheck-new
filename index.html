@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PiliCheck</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- E.ContinueScreen: the first screen users see -->
+    <main id="continueScreen" class="screen">
+        <div class="spacer-top"></div>
+
+        <img class="logo" src="media/logoText.png" alt="PiliCheck logo">
+
+        <div class="spacer-middle"></div>
+
+        <button id="continueBtn" type="button" data-text="continue">Continue</button>
+
+        <!-- Language buttons: only one is visible at a time -->
+        <button id="filBtn" class="lang-btn" type="button" aria-label="Switch to Filipino">
+            <img src="media/filiBtn.png" alt="">
+        </button>
+        <button id="engBtn" class="lang-btn" type="button" aria-label="Switch to English" hidden>
+            <img src="media/engBtn.png" alt="">
+        </button>
+
+        <div class="spacer-bottom"></div>
+    </main>
+
+    <!-- Next screen: plain background for now -->
+    <main id="nextScreen" class="screen" hidden></main>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
