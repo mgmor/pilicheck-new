@@ -95,3 +95,17 @@ async function goToNextScreen() {
 }
 
 continueBtn.addEventListener("click", goToNextScreen);
+
+// ------------------------------
+// OFFLINE SUPPORT (SERVICE WORKER)
+// ------------------------------
+
+// Registers sw.js, which saves the app's files so it can open offline.
+// Updates download in the background and are used the next time the app is reopened.
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch((error) => {
+            console.error("Offline support could not be turned on:", error);
+        });
+    });
+}
