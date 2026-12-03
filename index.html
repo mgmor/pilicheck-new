@@ -33,10 +33,10 @@
 
         <!-- Language buttons: only one is visible at a time -->
         <button id="filBtn" class="lang-btn" type="button" data-language="fil" aria-label="Switch to Filipino">
-            <img src="media/filiBtn.png" alt="">
+            <img src="media/filiBtn.png" alt="Switch to Filipino">
         </button>
         <button id="engBtn" class="lang-btn" type="button" data-language="en" aria-label="Switch to English" hidden>
-            <img src="media/engBtn.png" alt="">
+            <img src="media/engBtn.png" alt="Lumipat sa Ingles">
         </button>
 
         <div class="spacer-bottom"></div>
@@ -44,23 +44,23 @@
 
     <!-- HomeScreen: main menu -->
     <main id="homeScreen" class="screen" hidden>
-        <img id="rimuImage" class="rimu" src="media/rimu-hello.png" alt="Rimu">
+        <img id="rimuImage" class="rimu" src="media/rimu-hello.png" alt="Rimu says Hello!">
 
-        <button id="captureBtn" class="main-btn" type="button">
+        <button id="captureBtn" class="main-btn" type="button" alt="Capture a Photo">
             <img src="media/camera_icon.png" alt="">
             <span data-text="capture">CAPTURE</span>
         </button>
 
         <p class="or-text" data-text="or">or</p>
 
-        <button id="uploadBtn" class="main-btn" type="button">
+        <button id="uploadBtn" class="main-btn" type="button" alt="Upload a Photo">
             <img src="media/upload_photo.png" alt="">
             <span data-text="upload">UPLOAD</span>
         </button>
 
         <hr class="divider">
 
-        <button id="myLeavesBtn" class="main-btn" type="button">
+        <button id="myLeavesBtn" class="main-btn" type="button" alt="My Pili Leaves">
             <img src="media/potplant_icon.png" alt="">
             <span data-text="myLeaves">MY PILI LEAVES</span>
         </button>
@@ -73,7 +73,7 @@
             <img src="media/engBtn.png" alt="">
         </button>
 
-        <button id="installAppBtn" class="main-btn" type="button">
+        <button id="installAppBtn" class="main-btn" type="button" alt="Install App">
             <img src="media/download_icon.png" alt="">
             <span data-text="installApp">Install APP</span>
         </button>
@@ -84,17 +84,30 @@
     <main id="uploadScreen" class="screen" hidden></main>
     <main id="myLeavesScreen" class="screen" hidden></main>
 
-    <!-- Install popup: iPhone steps, or a message when this browser can't install -->
+    <!-- Install popup: iPhone or Firefox steps, or a message when the browser can't install -->
     <div id="installPopup" class="popup-overlay" hidden>
         <div class="popup-card">
             <div id="iosSteps">
-                <p class="popup-title" data-text="iosTitle">Add PiliCheck to your Home Screen</p>
+                <p class="popup-title" data-text="stepsTitle">Add PiliCheck to your Home Screen</p>
                 <ol class="popup-steps">
                     <li data-text="iosStep1">Tap the Share button (or ••• then Share).</li>
                     <li data-text="iosStep2">Tap "Add to Home Screen".</li>
                     <li data-text="iosStep3">Tap "Add".</li>
                 </ol>
             </div>
+
+            <div id="firefoxSteps">
+                <p class="popup-title" data-text="stepsTitle">Add PiliCheck to your Home Screen</p>
+                <ol class="popup-steps">
+                    <li data-text="firefoxStep1">Tap the menu button (⋮).</li>
+                    <li data-text="firefoxStep2">Tap "Add to Home screen" (or "Install").</li>
+                    <li data-text="firefoxStep3">Tap "Add".</li>
+                </ol>
+            </div>
+
+            <p id="installMaybeInstalled" class="popup-title" data-text="maybeInstalled">
+                PiliCheck may already be installed on this device. Look for it in your apps.
+            </p>
 
             <p id="installNotSupported" class="popup-title" data-text="notSupported">
                 This browser can't install the app. Please open this website in Chrome (Android) or Safari (iPhone).

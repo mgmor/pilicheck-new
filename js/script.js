@@ -18,7 +18,9 @@ const rimuImage = document.getElementById("rimuImage");
 
 const installPopup = document.getElementById("installPopup");
 const iosSteps = document.getElementById("iosSteps");
+const firefoxSteps = document.getElementById("firefoxSteps");
 const installNotSupported = document.getElementById("installNotSupported");
+const installMaybeInstalled = document.getElementById("installMaybeInstalled");
 const popupCloseBtn = document.getElementById("popupCloseBtn");
 
 const installPromptPopup = document.getElementById("installPromptPopup");
@@ -39,11 +41,15 @@ const translations = {
         myLeaves: "MY PILI LEAVES",
         installApp: "Install APP",
         rimuImage: "media/rimu-hello.png",
-        iosTitle: "Add PiliCheck to your Home Screen",
+        stepsTitle: "Add PiliCheck to your Home Screen",
         iosStep1: "Tap the Share button (or ••• then Share).",
         iosStep2: "Tap \"Add to Home Screen\".",
         iosStep3: "Tap \"Add\".",
+        firefoxStep1: "Tap the menu button (⋮).",
+        firefoxStep2: "Tap \"Add to Home screen\" (or \"Install\").",
+        firefoxStep3: "Tap \"Add\".",
         notSupported: "This browser can't install the app. Please open this website in Chrome (Android) or Safari (iPhone).",
+        maybeInstalled: "PiliCheck may already be installed on this device. Look for it in your apps.",
         ok: "OK",
         installPromptText: "Add PiliCheck to your home screen for a better experience!",
         cancel: "CANCEL",
@@ -57,11 +63,15 @@ const translations = {
         myLeaves: "MY PILI LEAVES",
         installApp: "I-INSTALL ANG APP",
         rimuImage: "media/rimu-kumusta.png",
-        iosTitle: "Idagdag ang PiliCheck sa iyong Home Screen",
+        stepsTitle: "Idagdag ang PiliCheck sa iyong Home Screen",
         iosStep1: "Pindutin ang Share button (o ••• tapos Share).",
         iosStep2: "Pindutin ang \"Add to Home Screen\".",
         iosStep3: "Pindutin ang \"Add\".",
+        firefoxStep1: "Pindutin ang menu button (⋮).",
+        firefoxStep2: "Pindutin ang \"Add to Home screen\" (o \"Install\").",
+        firefoxStep3: "Pindutin ang \"Add\".",
         notSupported: "Hindi ma-install ang app sa browser na ito. Buksan ang website na ito sa Chrome (Android) o Safari (iPhone).",
+        maybeInstalled: "Maaaring naka-install na ang PiliCheck sa device na ito. Hanapin ito sa iyong mga app.",
         ok: "OK",
         installPromptText: "Idagdag ang PiliCheck sa iyong home screen para sa mas magandang karanasan!",
         cancel: "KANSELA",
@@ -174,8 +184,9 @@ languageButtons.forEach((button) => {
 // Saved install prompt from the browser (Android / desktop Chrome and Edge).
 let installPrompt = null;
 
-// True when the app was opened from the Home Screen (already installed).
-const isInstalledApp =
+// True when the app is installed: either it was opened as the installed app,
+// or (checked below) the browser reports that it is installed.
+let isInstalledApp =
     window.matchMedia("(display-mode: standalone)").matches ||
     window.navigator.standalone === true;
 
@@ -184,9 +195,37 @@ const isIOS =
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 
-// No install button inside the installed app.
-if (isInstalledApp) {
+// Firefox on Android can install the app, but only through its own menu.
+const isFirefoxAndroid =
+    navigator.userAgent.includes("Android") && navigator.userAgent.includes("Firefox/");
+
+// Chrome, Edge, Samsung Internet, etc. (but not apps' built-in browsers).
+const brands = navigator.userAgentData ? navigator.userAgentData.brands.map((b) => b.brand) : [];
+const isChromiumBrowser = brands.includes("Chromium") && !brands.includes("Android WebView");
+
+// Hides the install button and prompt because the app is already installed.
+function markAsInstalled() {
+    isInstalledApp = true;
     installAppBtn.hidden = true;
+    installPromptPopup.hidden = true;
+}
+
+if (isInstalledApp) {
+    markAsInstalled();
+}
+
+// In a normal browser tab, ask the browser whether the app is installed.
+// (Supported by Chrome and Edge; other browsers skip this check.)
+if (!isInstalledApp && "getInstalledRelatedApps" in navigator) {
+    navigator.getInstalledRelatedApps()
+        .then((apps) => {
+            if (apps.length > 0) {
+                markAsInstalled();
+            }
+        })
+        .catch(() => {
+            // If the check fails, just keep showing the button.
+        });
 }
 
 // The browser says the app can be installed: keep its prompt for our buttons.
@@ -198,15 +237,17 @@ window.addEventListener("beforeinstallprompt", (event) => {
 
 // Hide the install button and prompt once the app has been installed.
 window.addEventListener("appinstalled", () => {
-    installAppBtn.hidden = true;
-    installPromptPopup.hidden = true;
+    markAsInstalled();
     installPrompt = null;
 });
 
-// Shows the popup with either the iPhone steps or the "not supported" message.
-function showInstallPopup(showIosSteps) {
-    iosSteps.hidden = !showIosSteps;
-    installNotSupported.hidden = showIosSteps;
+// Shows the popup with one of its messages:
+// "ios" or "firefox" (steps), "maybeInstalled", or "notSupported".
+function showInstallPopup(message) {
+    iosSteps.hidden = message !== "ios";
+    firefoxSteps.hidden = message !== "firefox";
+    installMaybeInstalled.hidden = message !== "maybeInstalled";
+    installNotSupported.hidden = message !== "notSupported";
     installPopup.hidden = false;
 }
 
@@ -218,13 +259,18 @@ async function installApp() {
             await installPrompt.userChoice;
         } catch (error) {
             // The browser refused to show its prompt.
-            showInstallPopup(false);
+            showInstallPopup("notSupported");
         }
         installPrompt = null; // A prompt can only be used once.
     } else if (isIOS) {
-        showInstallPopup(true);
+        showInstallPopup("ios");
+    } else if (isFirefoxAndroid) {
+        showInstallPopup("firefox");
+    } else if (isChromiumBrowser) {
+        // Chrome/Edge can install, so no prompt usually means it's already installed.
+        showInstallPopup("maybeInstalled");
     } else {
-        showInstallPopup(false);
+        showInstallPopup("notSupported");
     }
 }
 
@@ -247,7 +293,7 @@ installPopup.addEventListener("click", (event) => {
 // Asks the user to install the app, once per visit, when HomeScreen is open.
 // Only shown where installing can work, and never inside the installed app.
 function showInstallPromptOnce() {
-    const canInstall = installPrompt !== null || isIOS;
+    const canInstall = installPrompt !== null || isIOS || isFirefoxAndroid;
 
     if (currentScreen !== homeScreen || isInstalledApp || !canInstall) return;
     if (sessionStorage.getItem("installPromptShown")) return;

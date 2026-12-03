@@ -9,6 +9,12 @@
     "orientation": "portrait",
     "theme_color": "#EAFFD3",
     "background_color": "#EAFFD3",
+    "related_applications": [
+        {
+            "platform": "webapp",
+            "url": "https://pilicheck.vercel.app/manifest.webmanifest"
+        }
+    ],
     "icons": [
         {
             "src": "/icons/icon-192.png",
