@@ -21,6 +21,10 @@ const iosSteps = document.getElementById("iosSteps");
 const installNotSupported = document.getElementById("installNotSupported");
 const popupCloseBtn = document.getElementById("popupCloseBtn");
 
+const installPromptPopup = document.getElementById("installPromptPopup");
+const promptCancelBtn = document.getElementById("promptCancelBtn");
+const promptInstallBtn = document.getElementById("promptInstallBtn");
+
 // ------------------------------
 // TRANSLATIONS
 // ------------------------------
@@ -40,7 +44,10 @@ const translations = {
         iosStep2: "Tap \"Add to Home Screen\".",
         iosStep3: "Tap \"Add\".",
         notSupported: "This browser can't install the app. Please open this website in Chrome (Android) or Safari (iPhone).",
-        ok: "OK"
+        ok: "OK",
+        installPromptText: "Add PiliCheck to your home screen for a better experience!",
+        cancel: "CANCEL",
+        install: "INSTALL"
     },
     fil: {
         continue: "Magpatuloy",
@@ -55,7 +62,10 @@ const translations = {
         iosStep2: "Pindutin ang \"Add to Home Screen\".",
         iosStep3: "Pindutin ang \"Add\".",
         notSupported: "Hindi ma-install ang app sa browser na ito. Buksan ang website na ito sa Chrome (Android) o Safari (iPhone).",
-        ok: "OK"
+        ok: "OK",
+        installPromptText: "Idagdag ang PiliCheck sa iyong home screen para sa mas magandang karanasan!",
+        cancel: "KANSELA",
+        install: "I-INSTALL"
     }
 };
 
@@ -92,6 +102,9 @@ function applyLanguage(language) {
     languageButtons.forEach((button) => {
         button.hidden = button.dataset.language === language;
     });
+
+    // Remember the language for the next visit.
+    localStorage.setItem("language", language);
 }
 
 // ------------------------------
@@ -118,14 +131,20 @@ async function fadeAndChange(changeWhileHidden) {
     isTransitioning = false;
 }
 
+// Shows a screen right away (no fade) and remembers it for this visit,
+// so refreshing the page stays on the same screen.
+function showScreen(screen) {
+    currentScreen.hidden = true;
+    screen.hidden = false;
+    currentScreen = screen;
+    window.scrollTo(0, 0);
+    sessionStorage.setItem("currentScreen", screen.id);
+}
+
 // Fades from the current screen to another screen.
-function goToScreen(nextScreen) {
-    fadeAndChange(() => {
-        currentScreen.hidden = true;
-        nextScreen.hidden = false;
-        currentScreen = nextScreen;
-        window.scrollTo(0, 0);
-    });
+async function goToScreen(nextScreen) {
+    await fadeAndChange(() => showScreen(nextScreen));
+    showInstallPromptOnce();
 }
 
 // Fades the current screen while changing the language.
@@ -170,15 +189,17 @@ if (isInstalledApp) {
     installAppBtn.hidden = true;
 }
 
-// The browser says the app can be installed: keep its prompt for our button.
+// The browser says the app can be installed: keep its prompt for our buttons.
 window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installPrompt = event;
+    showInstallPromptOnce(); // In case HomeScreen is already open.
 });
 
-// Hide the button once the app has been installed.
+// Hide the install button and prompt once the app has been installed.
 window.addEventListener("appinstalled", () => {
     installAppBtn.hidden = true;
+    installPromptPopup.hidden = true;
     installPrompt = null;
 });
 
@@ -218,6 +239,59 @@ installPopup.addEventListener("click", (event) => {
         installPopup.hidden = true;
     }
 });
+
+// ------------------------------
+// INSTALL PROMPT POPUP
+// ------------------------------
+
+// Asks the user to install the app, once per visit, when HomeScreen is open.
+// Only shown where installing can work, and never inside the installed app.
+function showInstallPromptOnce() {
+    const canInstall = installPrompt !== null || isIOS;
+
+    if (currentScreen !== homeScreen || isInstalledApp || !canInstall) return;
+    if (sessionStorage.getItem("installPromptShown")) return;
+
+    sessionStorage.setItem("installPromptShown", "yes");
+    installPromptPopup.hidden = false;
+}
+
+promptCancelBtn.addEventListener("click", () => {
+    installPromptPopup.hidden = true;
+});
+
+// "Install" does the same as installAppBtn.
+promptInstallBtn.addEventListener("click", () => {
+    installPromptPopup.hidden = true;
+    installApp();
+});
+
+// ------------------------------
+// STARTING THE APP
+// ------------------------------
+
+// Use the language chosen on the last visit (saved in localStorage).
+const savedLanguage = localStorage.getItem("language");
+if (savedLanguage === "en" || savedLanguage === "fil") {
+    applyLanguage(savedLanguage);
+}
+
+// After a refresh, return to the screen the user was on.
+// sessionStorage is cleared when the site is closed, so a new visit
+// always starts at E.ContinueScreen.
+let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"));
+
+// For now, the blank screens go back to HomeScreen after a refresh.
+// Remove a screen from this list once it has real content.
+const placeholderScreens = [captureScreen, uploadScreen, myLeavesScreen];
+if (placeholderScreens.includes(savedScreen)) {
+    savedScreen = homeScreen;
+}
+
+if (savedScreen && savedScreen.classList.contains("screen")) {
+    showScreen(savedScreen);
+    showInstallPromptOnce();
+}
 
 // ------------------------------
 // OFFLINE SUPPORT (SERVICE WORKER)

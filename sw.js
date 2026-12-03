@@ -16,6 +16,7 @@ const APP_FILES = [
     "/js/script.js",
     "/manifest.webmanifest",
     "/fonts/RobotoMono-Bold.ttf",
+    "/fonts/RobotoMono-Regular.ttf",
     "/media/logoTextNew.png",
     "/media/filiBtn.png",
     "/media/engBtn.png",

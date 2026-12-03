@@ -104,6 +104,18 @@
         </div>
     </div>
 
+    <!-- Install prompt: asks once per visit on HomeScreen -->
+    <div id="installPromptPopup" class="popup-overlay prompt-overlay" hidden>
+        <div class="prompt-card">
+            <p class="prompt-text" data-text="installPromptText">Add PiliCheck to your home screen for a better experience!</p>
+
+            <div class="prompt-buttons">
+                <button id="promptCancelBtn" class="prompt-btn" type="button" data-text="cancel">CANCEL</button>
+                <button id="promptInstallBtn" class="prompt-btn" type="button" data-text="install">INSTALL</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/script.js"></script>
 </body>
 </html>
