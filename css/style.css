@@ -38,7 +38,7 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.15s ease;
 }
 
 /* Used to fade a screen out */
@@ -46,9 +46,42 @@ body {
     opacity: 0;
 }
 
-/* Quicker fade used when switching languages */
-.screen.quick-fade {
-    transition-duration: 0.15s;
+/* ------------------------------
+   SHARED BUTTON STYLE
+   ------------------------------ */
+
+/* Base for the big colored buttons: white bold text with an optional icon */
+.main-btn {
+    border: none;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 2px;
+    cursor: pointer;
+}
+
+.main-btn img {
+    display: block;
+    flex-shrink: 0;
+}
+
+/* Blue gradient used by several buttons */
+#continueBtn,
+#captureBtn,
+#installAppBtn,
+#popupCloseBtn {
+    background: linear-gradient(to right, #779CFF, #4F7CF3);
+}
+
+/* Blue glow (the HomeScreen buttons use a slightly wider glow, see below) */
+#continueBtn,
+#popupCloseBtn {
+    box-shadow: 0 0 16px rgba(100, 141, 249, 0.55);
 }
 
 /* ------------------------------
@@ -69,26 +102,19 @@ body {
     flex: 0 0 71px;
 }
 
+/* The image has extra empty space around the logo; the negative
+   margins cancel it so the logo stays in the design's position */
 .logo {
-    width: 184px;
-    height: 160px;
+    width: 204px;
+    height: 188px;
+    margin: -20px 0 -8px;
 }
 
 /* Blue "Continue" button */
 #continueBtn {
     width: 200px;
     height: 60px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(to right, #779CFF, #4F7CF3);
-    box-shadow: 0 0 16px rgba(100, 141, 249, 0.55);
-    color: #FFFFFF;
-    font-family: "Roboto Mono", monospace;
-    font-weight: 700;
-    font-size: 20px;
-    letter-spacing: 2px;
     text-transform: uppercase;
-    cursor: pointer;
 }
 
 /* Flag buttons: same box size so the flag stays in the same spot */
@@ -106,4 +132,148 @@ body {
 
 .lang-btn img {
     display: block;
+}
+
+/* ------------------------------
+   HOMESCREEN
+   ------------------------------ */
+
+/* Content is centered vertically; it moves down a bit when installAppBtn is hidden.
+   The uneven padding (24px top, 40px bottom at 844px tall) matches the design,
+   and shrinks on shorter screens to avoid scrolling. */
+#homeScreen {
+    justify-content: center;
+    padding: min(24px, 2.84dvh) 0 min(40px, 4.74dvh);
+}
+
+/* Rimu sits slightly left of center, like in the design.
+   The box fits the widest Rimu image; each image is lined up on the
+   right (without resizing) so Rimu stays in place when the language changes. */
+.rimu {
+    width: 273px;
+    height: 118px;
+    object-fit: none;
+    object-position: right;
+    margin-right: 29px;
+}
+
+/* Buttons keep the design's size in English and widen only if a longer
+   translation needs more room */
+/* Extra left padding on buttons with icons keeps each icon where the design has it */
+#captureBtn {
+    min-width: 196px;
+    height: 60px;
+    padding: 0 24px 0 25px;
+    margin-top: 62px;
+    gap: 15px;
+    box-shadow: 0 0 14px 3px rgba(100, 141, 249, 0.5);
+}
+
+.or-text {
+    margin: 18px 0;
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 20px;
+    letter-spacing: 2px;
+    color: #000000;
+}
+
+/* Gray "Upload" button */
+#uploadBtn {
+    min-width: 181px;
+    height: 56px;
+    padding: 0 24px 0 27px;
+    gap: 14px;
+    background: linear-gradient(to right, #888888, #636363);
+    box-shadow: 0 0 14px 3px rgba(100, 100, 100, 0.63);
+}
+
+/* Thin line separating the top buttons from "My Pili Leaves" */
+.divider {
+    width: 250px;
+    height: 2px;
+    margin-top: 59px;
+    border: none;
+    background-color: #DEF2C8;
+}
+
+/* Green "My Pili Leaves" button with two lines of text */
+#myLeavesBtn {
+    min-width: 206px;
+    height: 86px;
+    padding: 0 24px 0 26px;
+    margin-top: 59px;
+    gap: 26px;
+    border-radius: 16px;
+    background: linear-gradient(to right, #7A9E18, #9DCF14);
+    box-shadow: 0 0 17px 5px rgba(139, 255, 99, 0.4);
+    line-height: 26px;
+    text-align: left;
+}
+
+/* Narrow enough that "MY PILI LEAVES" wraps onto two lines like the design
+   (7 letters x 14px each) */
+#myLeavesBtn span {
+    max-width: 98px;
+}
+
+/* Flag button on this screen sits closer to the green button */
+#homeScreen .lang-btn {
+    margin-top: 28px;
+}
+
+/* Small blue "Install App" button (overlaps the flag's empty glow area) */
+#installAppBtn {
+    min-width: 151px;
+    height: 37px;
+    padding: 0 15px;
+    margin-top: -9px;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 1.8px;
+    box-shadow: 0 0 14px 3px rgba(100, 141, 249, 0.5);
+}
+
+/* ------------------------------
+   INSTALL POPUP
+   ------------------------------ */
+
+/* Dark see-through layer covering the whole screen */
+.popup-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
+.popup-card {
+    width: 100%;
+    max-width: 320px;
+    padding: 24px;
+    border-radius: 16px;
+    background-color: #EAFFD3;
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #000000;
+}
+
+.popup-steps {
+    margin: 12px 0 0 20px;
+}
+
+.popup-steps li + li {
+    margin-top: 8px;
+}
+
+#popupCloseBtn {
+    width: 100%;
+    height: 44px;
+    margin-top: 20px;
+    font-size: 16px;
 }

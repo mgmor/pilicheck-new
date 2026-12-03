@@ -4,7 +4,7 @@
 
 // Change this number every time you deploy changed files.
 // A new number makes every user download a fresh, matching set of files.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = "pilicheck-" + CACHE_VERSION;
 
 // Files the app needs to run offline.
@@ -16,9 +16,15 @@ const APP_FILES = [
     "/js/script.js",
     "/manifest.webmanifest",
     "/fonts/RobotoMono-Bold.ttf",
-    "/media/logoText.png",
+    "/media/logoTextNew.png",
     "/media/filiBtn.png",
     "/media/engBtn.png",
+    "/media/rimu-hello.png",
+    "/media/rimu-kumusta.png",
+    "/media/camera_icon.png",
+    "/media/upload_photo.png",
+    "/media/potplant_icon.png",
+    "/media/download_icon.png",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
     "/icons/apple-touch-icon.png",

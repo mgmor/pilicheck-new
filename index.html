@@ -25,25 +25,84 @@
     <main id="continueScreen" class="screen">
         <div class="spacer-top"></div>
 
-        <img class="logo" src="media/logoText.png" alt="PiliCheck logo">
+        <img class="logo" src="media/logoTextNew.png" alt="PiliCheck logo">
 
         <div class="spacer-middle"></div>
 
-        <button id="continueBtn" type="button" data-text="continue">Continue</button>
+        <button id="continueBtn" class="main-btn" type="button" data-text="continue">Continue</button>
 
         <!-- Language buttons: only one is visible at a time -->
-        <button id="filBtn" class="lang-btn" type="button" aria-label="Switch to Filipino">
+        <button id="filBtn" class="lang-btn" type="button" data-language="fil" aria-label="Switch to Filipino">
             <img src="media/filiBtn.png" alt="">
         </button>
-        <button id="engBtn" class="lang-btn" type="button" aria-label="Switch to English" hidden>
+        <button id="engBtn" class="lang-btn" type="button" data-language="en" aria-label="Switch to English" hidden>
             <img src="media/engBtn.png" alt="">
         </button>
 
         <div class="spacer-bottom"></div>
     </main>
 
-    <!-- Next screen: plain background for now -->
-    <main id="nextScreen" class="screen" hidden></main>
+    <!-- HomeScreen: main menu -->
+    <main id="homeScreen" class="screen" hidden>
+        <img id="rimuImage" class="rimu" src="media/rimu-hello.png" alt="Rimu">
+
+        <button id="captureBtn" class="main-btn" type="button">
+            <img src="media/camera_icon.png" alt="">
+            <span data-text="capture">CAPTURE</span>
+        </button>
+
+        <p class="or-text" data-text="or">or</p>
+
+        <button id="uploadBtn" class="main-btn" type="button">
+            <img src="media/upload_photo.png" alt="">
+            <span data-text="upload">UPLOAD</span>
+        </button>
+
+        <hr class="divider">
+
+        <button id="myLeavesBtn" class="main-btn" type="button">
+            <img src="media/potplant_icon.png" alt="">
+            <span data-text="myLeaves">MY PILI LEAVES</span>
+        </button>
+
+        <!-- Language buttons: only one is visible at a time -->
+        <button id="homeFilBtn" class="lang-btn" type="button" data-language="fil" aria-label="Switch to Filipino">
+            <img src="media/filiBtn.png" alt="">
+        </button>
+        <button id="homeEngBtn" class="lang-btn" type="button" data-language="en" aria-label="Switch to English" hidden>
+            <img src="media/engBtn.png" alt="">
+        </button>
+
+        <button id="installAppBtn" class="main-btn" type="button">
+            <img src="media/download_icon.png" alt="">
+            <span data-text="installApp">Install APP</span>
+        </button>
+    </main>
+
+    <!-- Placeholder screens: plain background until they are designed -->
+    <main id="captureScreen" class="screen" hidden></main>
+    <main id="uploadScreen" class="screen" hidden></main>
+    <main id="myLeavesScreen" class="screen" hidden></main>
+
+    <!-- Install popup: iPhone steps, or a message when this browser can't install -->
+    <div id="installPopup" class="popup-overlay" hidden>
+        <div class="popup-card">
+            <div id="iosSteps">
+                <p class="popup-title" data-text="iosTitle">Add PiliCheck to your Home Screen</p>
+                <ol class="popup-steps">
+                    <li data-text="iosStep1">Tap the Share button (or ••• then Share).</li>
+                    <li data-text="iosStep2">Tap "Add to Home Screen".</li>
+                    <li data-text="iosStep3">Tap "Add".</li>
+                </ol>
+            </div>
+
+            <p id="installNotSupported" class="popup-title" data-text="notSupported">
+                This browser can't install the app. Please open this website in Chrome (Android) or Safari (iPhone).
+            </p>
+
+            <button id="popupCloseBtn" class="main-btn" type="button" data-text="ok">OK</button>
+        </div>
+    </div>
 
     <script src="js/script.js"></script>
 </body>
