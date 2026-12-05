@@ -355,6 +355,31 @@ function openSnapTips(mode) {
     goToTips(snapTipsScreen1, mode, mode);
 }
 
+// The SnapTips screens only open by themselves until the user has gone through
+// them once (tapped START or UPLOAD). Each button remembers this separately,
+// and it is kept on the device until the browser's site data is cleared.
+function hasSeenTips(mode) {
+    return localStorage.getItem(mode + "TipsSeen") === "yes";
+}
+
+// True when CaptureScreen was opened from the tips, so its back arrow returns there.
+let captureFromTips = sessionStorage.getItem("captureFromTips") === "yes";
+
+function setCaptureFromTips(fromTips) {
+    captureFromTips = fromTips;
+    sessionStorage.setItem("captureFromTips", fromTips ? "yes" : "no");
+}
+
+// HomeScreen's CAPTURE: the tips the first time, then straight to CaptureScreen.
+function openCaptureFlow() {
+    if (hasSeenTips("capture")) {
+        setCaptureFromTips(false);
+        goToScreen(captureScreen);
+    } else {
+        openSnapTips("capture");
+    }
+}
+
 // ------------------------------
 // BUTTONS
 // ------------------------------
@@ -365,8 +390,14 @@ continueBtn.addEventListener("click", async () => {
     goToScreen(cameraState === "granted" ? homeScreen : permsScreen);
 });
 
-// Both buttons show the SnapTips screens, with texts for capturing or uploading.
-uploadBtn.addEventListener("click", () => openSnapTips("upload"));
+// HomeScreen's UPLOAD: the upload tips the first time, then straight to the photo picker.
+uploadBtn.addEventListener("click", () => {
+    if (hasSeenTips("upload")) {
+        openPhotoPicker("home");
+    } else {
+        openSnapTips("upload");
+    }
+});
 
 // Help order: capture tips (NEXT) -> upload tips (SEE EXAMPLES) -> examples (START).
 // Each back arrow goes one step back; the first one returns to CaptureScreen.
@@ -402,21 +433,41 @@ snapTips2BackBtn.addEventListener("click", () => {
 });
 
 // START opens CaptureScreen; from HomeScreen's UPLOAD it opens the photo picker instead.
+// Reaching START also means this set of tips has been gone through.
 startBtn.addEventListener("click", () => {
     if (tipsFlow === "upload") {
+        localStorage.setItem("uploadTipsSeen", "yes");
         openPhotoPicker("uploadFlow");
     } else {
+        if (tipsFlow === "capture") {
+            localStorage.setItem("captureTipsSeen", "yes");
+            setCaptureFromTips(true);
+        }
         goToScreen(captureScreen);
     }
 });
 
-captureBackBtn.addEventListener("click", () => goToTips(snapTipsScreen2, "capture", "capture"));
+// Back from CaptureScreen: to the tips if it was opened from them, otherwise HomeScreen.
+captureBackBtn.addEventListener("click", () => {
+    if (captureFromTips) {
+        goToTips(snapTipsScreen2, "capture", "capture");
+    } else {
+        goToScreen(homeScreen);
+    }
+});
 takePhotoBtn.addEventListener("click", takePhoto);
 pickPhotoBtn.addEventListener("click", () => openPhotoPicker("picked"));
 
-// Back from ScanScreen: to the camera, or to the tips if the photo came from HomeScreen's UPLOAD.
+// Back from ScanScreen: to the tips or HomeScreen if the photo came from HomeScreen's UPLOAD,
+// otherwise to the camera.
 scanBackBtn.addEventListener("click", () => {
-    goToScreen(photoSource === "uploadFlow" ? snapTipsScreen2 : captureScreen);
+    if (photoSource === "uploadFlow") {
+        goToScreen(snapTipsScreen2);
+    } else if (photoSource === "home") {
+        goToScreen(homeScreen);
+    } else {
+        goToScreen(captureScreen);
+    }
 });
 downloadBtn.addEventListener("click", downloadPhoto);
 
@@ -532,15 +583,15 @@ allowBtn.addEventListener("click", () => {
     requestCamera();
 });
 
-// CAPTURE opens the SnapTips screens right away if the camera is allowed.
+// CAPTURE opens the SnapTips screens (or CaptureScreen) right away if the camera is allowed.
 // If not (for example no camera was found earlier), it asks for the camera first.
 captureBtn.addEventListener("click", async () => {
     const cameraState = await getCameraPermission();
 
     if (cameraState === "granted") {
-        openSnapTips("capture");
+        openCaptureFlow();
     } else {
-        afterCameraAllowed = () => openSnapTips("capture");
+        afterCameraAllowed = openCaptureFlow;
         requestCamera();
     }
 });
@@ -650,7 +701,8 @@ function takePhoto() {
 const MAX_PHOTO_SIZE = 1600;
 
 // Where the photo on ScanScreen came from:
-// "camera" (CAPTURE), "picked" (UPLOAD on CaptureScreen), or "uploadFlow" (UPLOAD from HomeScreen).
+// "camera" (CAPTURE), "picked" (UPLOAD on CaptureScreen),
+// "uploadFlow" (UPLOAD at the end of the tips), or "home" (HomeScreen's UPLOAD after the tips were seen).
 let photoSource = sessionStorage.getItem("photoSource") || "camera";
 
 // Remembers which UPLOAD button opened the file picker.
