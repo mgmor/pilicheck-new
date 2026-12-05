@@ -7,8 +7,9 @@ const permsScreen = document.getElementById("permsScreen");
 const homeScreen = document.getElementById("homeScreen");
 const snapTipsScreen1 = document.getElementById("snapTipsScreen1");
 const snapTipsScreen2 = document.getElementById("snapTipsScreen2");
-const cameraScreen = document.getElementById("cameraScreen");
-const uploadScreen = document.getElementById("uploadScreen");
+const captureScreen = document.getElementById("captureScreen");
+const scanScreen = document.getElementById("scanScreen");
+const analyzeScreen = document.getElementById("analyzeScreen");
 const myLeavesScreen = document.getElementById("myLeavesScreen");
 
 const continueBtn = document.getElementById("continueBtn");
@@ -20,6 +21,17 @@ const snapTipsBackBtn = document.getElementById("snapTipsBackBtn");
 const seeExamplesBtn = document.getElementById("seeExamplesBtn");
 const snapTips2BackBtn = document.getElementById("snapTips2BackBtn");
 const startBtn = document.getElementById("startBtn");
+const captureBackBtn = document.getElementById("captureBackBtn");
+const helpBtn = document.getElementById("helpBtn");
+const takePhotoBtn = document.getElementById("takePhotoBtn");
+const pickPhotoBtn = document.getElementById("pickPhotoBtn");
+const scanBackBtn = document.getElementById("scanBackBtn");
+const analyzeBtn = document.getElementById("analyzeBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const downloadOrText = document.getElementById("downloadOrText");
+const cameraPreview = document.getElementById("cameraPreview");
+const scanPhoto = document.getElementById("scanPhoto");
+const photoInput = document.getElementById("photoInput");
 const allowBtn = document.getElementById("allowBtn");
 const languageButtons = document.querySelectorAll(".lang-btn");
 
@@ -101,6 +113,10 @@ const translations = {
         iosBlockedStep2: "Tap \"Camera\" and choose \"Allow\".",
         iosBlockedStep3: "Come back here and tap DONE.",
         done: "DONE",
+        help: "? Help",
+        next: "NEXT",
+        analyze: "ANALYZE",
+        downloadImage: "DOWNLOAD IMAGE",
         noCamera: "No camera was found on this device. You can still upload photos.",
         attachCamera: "Attach a camera first then click \"OKAY\" below and click \"CAPTURE\" button again.",
         okay: "OKAY",
@@ -155,6 +171,10 @@ const translations = {
         iosBlockedStep2: "I-tap ang \"Camera\" at piliin ang \"Allow\".",
         iosBlockedStep3: "Bumalik dito at i-tap ang TAPOS NA.",
         done: "TAPOS NA",
+        help: "? Tulong",
+        next: "SUSUNOD",
+        analyze: "SURIIN",
+        downloadImage: "I-DOWNLOAD",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
         attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
         okay: "SIGE",
@@ -188,9 +208,13 @@ const uploadTranslations = {
     }
 };
 
-// Which button opened the SnapTips screens: "capture" or "upload".
+// Which texts the SnapTips screens show: "capture" or "upload".
 // Saved for this visit so a refresh keeps the same texts.
 let tipsMode = sessionStorage.getItem("tipsMode") || "capture";
+
+// Which button opened the SnapTips screens: "capture" or "upload" (HomeScreen),
+// or "help" (helpBtn on CaptureScreen, which shows the tips in a different order).
+let tipsFlow = sessionStorage.getItem("tipsFlow") || "capture";
 
 // Fade duration in milliseconds.
 const FADE_TIME = 150;
@@ -230,6 +254,9 @@ function applyLanguage(language) {
 
     // Lets the CSS style upload mode differently (like the smaller bubble text).
     document.documentElement.dataset.mode = tipsMode;
+
+    // In the Help tips, the first SnapTips screen has "NEXT" instead of "SEE EXAMPLES".
+    seeExamplesBtn.dataset.text = tipsFlow === "help" && tipsMode === "capture" ? "next" : "seeExamples";
 
     document.querySelectorAll("[data-text]").forEach((element) => {
         element.textContent = getTranslation(language, element.dataset.text);
@@ -280,6 +307,13 @@ async function fadeAndChange(changeWhileHidden, fadeTime = FADE_TIME) {
 // Shows a screen right away (no fade) and remembers it for this visit,
 // so refreshing the page stays on the same screen.
 function showScreen(screen) {
+    // The camera only runs while CaptureScreen is shown.
+    if (screen === captureScreen) {
+        startCamera();
+    } else {
+        stopCamera();
+    }
+
     currentScreen.hidden = true;
     screen.hidden = false;
     currentScreen = screen;
@@ -298,15 +332,27 @@ function switchLanguage(language) {
     fadeAndChange(() => applyLanguage(language));
 }
 
+// Sets which tips flow and texts the SnapTips screens use, and updates the texts.
+function setTips(flow, mode) {
+    tipsFlow = flow;
+    tipsMode = mode;
+    sessionStorage.setItem("tipsFlow", flow);
+    sessionStorage.setItem("tipsMode", mode);
+    applyLanguage(document.documentElement.lang);
+}
+
+// Fades to a SnapTips screen with the given flow and texts.
+function goToTips(screen, flow, mode) {
+    fadeAndChange(() => {
+        setTips(flow, mode);
+        showScreen(screen);
+    });
+}
+
 // Opens SnapTipsScreen_1 with the texts for capturing ("capture")
 // or for uploading ("upload") a photo.
 function openSnapTips(mode) {
-    fadeAndChange(() => {
-        tipsMode = mode;
-        sessionStorage.setItem("tipsMode", mode);
-        applyLanguage(document.documentElement.lang);
-        showScreen(snapTipsScreen1);
-    });
+    goToTips(snapTipsScreen1, mode, mode);
 }
 
 // ------------------------------
@@ -322,15 +368,60 @@ continueBtn.addEventListener("click", async () => {
 // Both buttons show the SnapTips screens, with texts for capturing or uploading.
 uploadBtn.addEventListener("click", () => openSnapTips("upload"));
 
-snapTipsBackBtn.addEventListener("click", () => goToScreen(homeScreen));
-seeExamplesBtn.addEventListener("click", () => goToScreen(snapTipsScreen2));
-snapTips2BackBtn.addEventListener("click", () => goToScreen(snapTipsScreen1));
+// Help order: capture tips (NEXT) -> upload tips (SEE EXAMPLES) -> examples (START).
+// Each back arrow goes one step back; the first one returns to CaptureScreen.
+helpBtn.addEventListener("click", () => goToTips(snapTipsScreen1, "help", "capture"));
+
+snapTipsBackBtn.addEventListener("click", () => {
+    if (tipsFlow === "help" && tipsMode === "upload") {
+        goToTips(snapTipsScreen1, "help", "capture");
+    } else if (tipsFlow === "help") {
+        goToScreen(captureScreen);
+    } else {
+        goToScreen(homeScreen);
+    }
+});
+
+seeExamplesBtn.addEventListener("click", () => {
+    if (tipsFlow === "help" && tipsMode === "capture") {
+        goToTips(snapTipsScreen1, "help", "upload");
+    } else if (tipsFlow === "help") {
+        // The examples screen uses the capture texts, since START returns to the camera.
+        goToTips(snapTipsScreen2, "help", "capture");
+    } else {
+        goToScreen(snapTipsScreen2);
+    }
+});
+
+snapTips2BackBtn.addEventListener("click", () => {
+    if (tipsFlow === "help") {
+        goToTips(snapTipsScreen1, "help", "upload");
+    } else {
+        goToScreen(snapTipsScreen1);
+    }
+});
+
+// START opens CaptureScreen; from HomeScreen's UPLOAD it opens the photo picker instead.
+startBtn.addEventListener("click", () => {
+    if (tipsFlow === "upload") {
+        openPhotoPicker("uploadFlow");
+    } else {
+        goToScreen(captureScreen);
+    }
+});
+
+captureBackBtn.addEventListener("click", () => goToTips(snapTipsScreen2, "capture", "capture"));
+takePhotoBtn.addEventListener("click", takePhoto);
+pickPhotoBtn.addEventListener("click", () => openPhotoPicker("picked"));
+
+// Back from ScanScreen: to the camera, or to the tips if the photo came from HomeScreen's UPLOAD.
+scanBackBtn.addEventListener("click", () => {
+    goToScreen(photoSource === "uploadFlow" ? snapTipsScreen2 : captureScreen);
+});
+downloadBtn.addEventListener("click", downloadPhoto);
 
 // These open blank screens for now, until their designs are ready.
-// startBtn leads to the camera or to uploading, depending on which button opened the tips.
-startBtn.addEventListener("click", () => {
-    goToScreen(tipsMode === "upload" ? uploadScreen : cameraScreen);
-});
+analyzeBtn.addEventListener("click", () => goToScreen(analyzeScreen));
 myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
 languageButtons.forEach((button) => {
@@ -469,6 +560,223 @@ cameraErrorOkBtn.addEventListener("click", () => {
         goToScreen(homeScreen, SLOW_FADE_TIME);
     }
 });
+
+// ------------------------------
+// CAPTURESCREEN (CAMERA)
+// ------------------------------
+
+// The camera's live video while CaptureScreen is open (null when off).
+let cameraStream = null;
+
+// Turns on the camera (the back camera on phones) and shows it in the preview box.
+// If it can't start, the box just stays gray.
+async function startCamera() {
+    if (cameraStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1920 } },
+            audio: false
+        });
+
+        // The user may have left CaptureScreen while the camera was starting.
+        if (currentScreen !== captureScreen || cameraStream) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+        }
+
+        cameraStream = stream;
+        cameraPreview.srcObject = stream;
+    } catch (error) {
+        console.error("The camera preview could not start:", error);
+    }
+}
+
+// Turns off the camera so it doesn't keep running in the background.
+function stopCamera() {
+    if (!cameraStream) return;
+
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    cameraPreview.srcObject = null;
+}
+
+// Phones pause the camera when the app is hidden, so turn it off
+// and start it again when the user comes back to CaptureScreen.
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        stopCamera();
+    } else if (currentScreen === captureScreen) {
+        startCamera();
+    }
+});
+
+// Takes a photo of exactly what is shown in the preview box.
+function takePhoto() {
+    // Nothing to take if the camera isn't showing anything yet.
+    if (!cameraStream || !cameraPreview.videoWidth) return;
+
+    // The preview fills the box and cuts off the sides (or top and bottom)
+    // of the camera image, so the same part is cut off here.
+    const boxRatio = cameraPreview.clientWidth / cameraPreview.clientHeight;
+    let width = cameraPreview.videoWidth;
+    let height = cameraPreview.videoHeight;
+
+    if (width / height > boxRatio) {
+        width = Math.round(height * boxRatio);
+    } else {
+        height = Math.round(width / boxRatio);
+    }
+
+    const left = (cameraPreview.videoWidth - width) / 2;
+    const top = (cameraPreview.videoHeight - height) / 2;
+
+    // Draws that part of the video onto a canvas and saves it as a JPEG picture.
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(cameraPreview, left, top, width, height, 0, 0, width, height);
+
+    showPhoto(canvas.toDataURL("image/jpeg", 0.92), "camera");
+    goToScreen(scanScreen);
+}
+
+// ------------------------------
+// PICKING A PHOTO (UPLOAD BUTTONS)
+// ------------------------------
+
+// Uploaded photos are made smaller than this (in pixels) so they load quickly
+// and can be kept for this visit.
+const MAX_PHOTO_SIZE = 1600;
+
+// Where the photo on ScanScreen came from:
+// "camera" (CAPTURE), "picked" (UPLOAD on CaptureScreen), or "uploadFlow" (UPLOAD from HomeScreen).
+let photoSource = sessionStorage.getItem("photoSource") || "camera";
+
+// Remembers which UPLOAD button opened the file picker.
+let pickerSource = "picked";
+
+// Opens the device's gallery or files so the user can pick one photo.
+function openPhotoPicker(source) {
+    pickerSource = source;
+    photoInput.value = ""; // Lets the same photo be picked again.
+    photoInput.click();
+}
+
+// Loads the picked image and makes it smaller if it is very big.
+// Gives back the picture as text (a "data URL") that an <img> can show.
+function loadPickedPhoto(file) {
+    return new Promise((resolve, reject) => {
+        const fileUrl = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+            const scale = Math.min(1, MAX_PHOTO_SIZE / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(image.naturalWidth * scale);
+            canvas.height = Math.round(image.naturalHeight * scale);
+
+            // A white background, so see-through parts (in some PNGs) don't turn black.
+            const context = canvas.getContext("2d");
+            context.fillStyle = "#FFFFFF";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            URL.revokeObjectURL(fileUrl);
+            resolve(canvas.toDataURL("image/jpeg", 0.92));
+        };
+
+        image.onerror = () => {
+            URL.revokeObjectURL(fileUrl);
+            reject(new Error("This file could not be opened as a picture."));
+        };
+
+        image.src = fileUrl;
+    });
+}
+
+// A photo was picked: show it on ScanScreen.
+photoInput.addEventListener("change", async () => {
+    const file = photoInput.files[0];
+
+    // Only pictures can be used (the picker may still allow other files).
+    if (!file || !file.type.startsWith("image/")) return;
+
+    try {
+        const photo = await loadPickedPhoto(file);
+        showPhoto(photo, pickerSource);
+        goToScreen(scanScreen);
+    } catch (error) {
+        console.error(error);
+    }
+});
+
+// ------------------------------
+// SCANSCREEN
+// ------------------------------
+
+// Puts the photo on ScanScreen and remembers it for this visit (so a refresh keeps it).
+// DOWNLOAD IMAGE only shows for camera photos; picked photos are already on the device.
+function showPhoto(photo, source) {
+    scanPhoto.src = photo;
+    photoSource = source;
+
+    const canDownload = source === "camera";
+    downloadBtn.style.visibility = canDownload ? "visible" : "hidden";
+    downloadOrText.style.visibility = canDownload ? "visible" : "hidden";
+
+    sessionStorage.setItem("photoSource", source);
+    try {
+        sessionStorage.setItem("photo", photo);
+    } catch (error) {
+        // Too big to keep: the photo just won't survive a refresh.
+        sessionStorage.removeItem("photo");
+    }
+}
+
+// Turns the photo's data URL back into a file.
+// (Done without waiting, because iPhones only open the share menu right after a tap.)
+function photoToFile(photo, fileName) {
+    const bytes = atob(photo.split(",")[1]);
+    const data = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) {
+        data[i] = bytes.charCodeAt(i);
+    }
+    return new File([data], fileName, { type: "image/jpeg" });
+}
+
+// Makes a file name with the date and time, like "PiliCheck_2026-12-05_14-30-05.jpg".
+function makePhotoFileName() {
+    const now = new Date();
+    const twoDigits = (number) => String(number).padStart(2, "0");
+    const date = now.getFullYear() + "-" + twoDigits(now.getMonth() + 1) + "-" + twoDigits(now.getDate());
+    const time = twoDigits(now.getHours()) + "-" + twoDigits(now.getMinutes()) + "-" + twoDigits(now.getSeconds());
+    return "PiliCheck_" + date + "_" + time + ".jpg";
+}
+
+// Saves the photo to the device.
+// iPhone: opens the share menu, where "Save Image" puts it in Photos.
+// Others: downloads it to the Downloads folder.
+async function downloadPhoto() {
+    const file = photoToFile(scanPhoto.src, makePhotoFileName());
+
+    if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+            await navigator.share({ files: [file] });
+        } catch (error) {
+            // The user closed the share menu; nothing else to do.
+        }
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+
+    // Frees the temporary link later; doing it too soon cancels the download.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
 
 // ------------------------------
 // INSTALL APP BUTTON
@@ -621,9 +929,19 @@ let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"
 
 // For now, the blank screens go back to HomeScreen after a refresh.
 // Remove a screen from this list once it has real content.
-const placeholderScreens = [cameraScreen, uploadScreen, myLeavesScreen];
+const placeholderScreens = [analyzeScreen, myLeavesScreen];
 if (placeholderScreens.includes(savedScreen)) {
     savedScreen = homeScreen;
+}
+
+// ScanScreen needs its photo back; without it, go to HomeScreen instead.
+if (savedScreen === scanScreen) {
+    const savedPhoto = sessionStorage.getItem("photo");
+    if (savedPhoto) {
+        showPhoto(savedPhoto, photoSource);
+    } else {
+        savedScreen = homeScreen;
+    }
 }
 
 if (savedScreen && savedScreen.classList.contains("screen")) {
