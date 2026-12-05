@@ -23,6 +23,14 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: "Roboto Mono";
+    src: url("../fonts/RobotoMono-MediumItalic.ttf") format("truetype");
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
 /* ------------------------------
    SCALING UNIT
    ------------------------------ */
@@ -71,7 +79,8 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    transition: opacity 0.15s ease;
+    /* --fade-time is set by script.js (quick by default, slower for PermsScreen) */
+    transition: opacity var(--fade-time, 0.15s) ease;
 }
 
 /* Used to fade a screen out */
@@ -107,13 +116,15 @@ body {
 #continueBtn,
 #captureBtn,
 #installAppBtn,
-#popupCloseBtn {
+#popupCloseBtn,
+#cameraDoneBtn {
     background: linear-gradient(to right, #779CFF, #4F7CF3);
 }
 
 /* Blue glow (the HomeScreen buttons use a slightly wider glow, see below) */
 #continueBtn,
-#popupCloseBtn {
+#popupCloseBtn,
+#cameraDoneBtn {
     box-shadow: 0 0 calc(16 * var(--u)) rgba(100, 141, 249, 0.55);
 }
 
@@ -331,7 +342,8 @@ body {
     margin-top: calc(8 * var(--u));
 }
 
-#popupCloseBtn {
+#popupCloseBtn,
+#cameraDoneBtn {
     width: 100%;
     height: calc(44 * var(--u));
     margin-top: calc(20 * var(--u));
@@ -679,4 +691,119 @@ html[data-mode="upload"] #startBtn {
     width: calc(125 * var(--u));
     height: calc(155 * var(--u));
     margin: calc(-10 * var(--u));
+}
+
+/* ------------------------------
+   PERMSSCREEN
+   ------------------------------ */
+
+/* Content is centered vertically; the uneven padding matches the design's position */
+#permsScreen {
+    justify-content: center;
+    padding: calc(12 * var(--u)) 0 calc(51 * var(--u));
+}
+
+/* "pre-line" keeps the line breaks written in the translations */
+.perms-title {
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: calc(20 * var(--u));
+    line-height: calc(33 * var(--u));
+    white-space: pre-line;
+    text-align: center;
+    color: #000000;
+    text-shadow: 0 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.25);
+}
+
+/* Same line as HomeScreen's divider, with this screen's spacing */
+.perms-divider {
+    margin-top: calc(44 * var(--u));
+}
+
+/* One permission: icon on the left, name and description on the right */
+.perm-item {
+    position: relative;
+    width: calc(333 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(32 * var(--u));
+}
+
+/* Camera: outlined card with room at the bottom for allowBtn */
+.perm-card {
+    min-height: calc(181 * var(--u));
+    margin-top: calc(50 * var(--u));
+    padding: calc(20 * var(--u)) calc(12 * var(--u)) calc(60 * var(--u)) calc(33 * var(--u));
+    border: calc(3 * var(--u)) solid #7F7F7F;
+    border-radius: calc(33 * var(--u));
+    box-shadow: 0 calc(4 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.25);
+}
+
+/* Green outline once the camera is allowed */
+.perm-card.allowed {
+    border-color: #7BD62F;
+}
+
+/* Gallery: no card, faded because it is already allowed */
+.perm-done {
+    margin-top: calc(73 * var(--u));
+    padding-left: calc(18 * var(--u));
+    opacity: 0.55;
+}
+
+/* Each icon picture has a transparent border around its 56px circle.
+   The negative margins let that border overlap the spacing. */
+.perm-icon {
+    position: relative;
+    top: calc(-2 * var(--u));
+    flex-shrink: 0;
+    width: calc(76 * var(--u));
+    margin: calc(-10 * var(--u));
+}
+
+.perm-icon.tick-icon {
+    width: calc(106 * var(--u));
+    margin: calc(-25 * var(--u));
+}
+
+.perm-name {
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: calc(22 * var(--u));
+    line-height: calc(26 * var(--u));
+    color: #000000;
+    text-shadow: 0 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.25);
+}
+
+.perm-desc {
+    margin-top: calc(23 * var(--u));
+    font-family: "Roboto Mono", monospace;
+    font-weight: 500;
+    font-style: italic;
+    font-size: calc(18 * var(--u));
+    line-height: calc(20 * var(--u));
+    white-space: pre-line;
+    color: #2D2D2D;
+    text-shadow: 0 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.2);
+}
+
+/* Blue "Allow" button sitting on the card's bottom edge */
+#allowBtn {
+    position: absolute;
+    left: 50%;
+    bottom: calc(-18 * var(--u));
+    transform: translateX(-50%);
+    min-width: calc(100 * var(--u));
+    height: calc(44 * var(--u));
+    padding: 0 calc(14 * var(--u));
+    border-radius: calc(12 * var(--u));
+    background-color: #789DFF;
+    box-shadow: 0 0 calc(14 * var(--u)) calc(2 * var(--u)) rgba(120, 157, 255, 0.7);
+    font-size: calc(17 * var(--u));
+    letter-spacing: calc(1 * var(--u));
+}
+
+/* Filipino names are longer, so they are a little smaller to fit the card */
+html[lang="fil"] .perm-name {
+    font-size: calc(19 * var(--u));
 }

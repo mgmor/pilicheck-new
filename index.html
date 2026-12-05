@@ -42,6 +42,39 @@
         <div class="spacer-bottom"></div>
     </main>
 
+    <!-- PermsScreen: asks for the camera permission; shown after E.ContinueScreen
+         only when the camera is not allowed yet -->
+    <main id="permsScreen" class="screen" hidden>
+        <p class="perms-title" data-text="permsTitle">Please allow all of the
+following permissions
+for PiliCheck to work
+properly!</p>
+
+        <hr class="divider perms-divider">
+
+        <!-- Camera: gray X until allowed, then a green tick and a green outline -->
+        <div id="cameraPerm" class="perm-item perm-card">
+            <img id="cameraPermIcon" class="perm-icon" src="media/x_icon-G.png" alt="">
+            <div class="perm-text">
+                <h2 class="perm-name" data-text="cameraAccess">Camera Access</h2>
+                <p class="perm-desc" data-text="cameraDesc">To be able to
+take pictures.</p>
+            </div>
+            <button id="allowBtn" class="main-btn" type="button" data-text="allow">ALLOW</button>
+        </div>
+
+        <!-- Gallery: browsers don't ask for this, so it is always ticked (faded) -->
+        <div class="perm-item perm-done">
+            <img class="perm-icon tick-icon" src="media/tick_icon.png" alt="">
+            <div class="perm-text">
+                <h2 class="perm-name" data-text="galleryAccess">Gallery Access</h2>
+                <p class="perm-desc" data-text="galleryDesc">To be able to
+upload your own
+Pili leaf pictures.</p>
+            </div>
+        </div>
+    </main>
+
     <!-- HomeScreen: main menu -->
     <main id="homeScreen" class="screen" hidden>
         <img id="rimuImage" class="rimu" data-image="rimuImage" src="media/rimu-hello.png" alt="Rimu says Hello!">
@@ -219,6 +252,28 @@ in weird and bad results</p>
             </p>
 
             <button id="popupCloseBtn" class="main-btn" type="button" data-text="ok">OK</button>
+        </div>
+    </div>
+
+    <!-- Camera blocked popup: explains how to turn the camera back on.
+         Only the steps for the user's device (iPhone or others) are shown. -->
+    <div id="cameraBlockedPopup" class="popup-overlay" hidden>
+        <div class="popup-card">
+            <p class="popup-title" data-text="cameraBlockedTitle">Camera access is blocked</p>
+
+            <ol id="otherBlockedSteps" class="popup-steps">
+                <li data-text="blockedStep1">Tap the lock (or ⓘ) icon beside the website address.</li>
+                <li data-text="blockedStep2">Tap "Permissions" or "Site settings".</li>
+                <li data-text="blockedStep3">Set Camera to "Allow", then tap DONE.</li>
+            </ol>
+
+            <ol id="iosBlockedSteps" class="popup-steps">
+                <li data-text="iosBlockedStep1">Open the Settings app, then go to Safari (Apps → Safari on newer iPhones).</li>
+                <li data-text="iosBlockedStep2">Tap "Camera" and choose "Allow".</li>
+                <li data-text="iosBlockedStep3">Come back here and tap DONE.</li>
+            </ol>
+
+            <button id="cameraDoneBtn" class="main-btn" type="button" data-text="done">DONE</button>
         </div>
     </div>
 

@@ -3,6 +3,7 @@
 // ------------------------------
 
 const continueScreen = document.getElementById("continueScreen");
+const permsScreen = document.getElementById("permsScreen");
 const homeScreen = document.getElementById("homeScreen");
 const snapTipsScreen1 = document.getElementById("snapTipsScreen1");
 const snapTipsScreen2 = document.getElementById("snapTipsScreen2");
@@ -19,6 +20,7 @@ const snapTipsBackBtn = document.getElementById("snapTipsBackBtn");
 const seeExamplesBtn = document.getElementById("seeExamplesBtn");
 const snapTips2BackBtn = document.getElementById("snapTips2BackBtn");
 const startBtn = document.getElementById("startBtn");
+const allowBtn = document.getElementById("allowBtn");
 const languageButtons = document.querySelectorAll(".lang-btn");
 
 const installPopup = document.getElementById("installPopup");
@@ -27,6 +29,13 @@ const firefoxSteps = document.getElementById("firefoxSteps");
 const installNotSupported = document.getElementById("installNotSupported");
 const installMaybeInstalled = document.getElementById("installMaybeInstalled");
 const popupCloseBtn = document.getElementById("popupCloseBtn");
+
+const cameraPerm = document.getElementById("cameraPerm");
+const cameraPermIcon = document.getElementById("cameraPermIcon");
+const cameraBlockedPopup = document.getElementById("cameraBlockedPopup");
+const iosBlockedSteps = document.getElementById("iosBlockedSteps");
+const otherBlockedSteps = document.getElementById("otherBlockedSteps");
+const cameraDoneBtn = document.getElementById("cameraDoneBtn");
 
 const installPromptPopup = document.getElementById("installPromptPopup");
 const promptCancelBtn = document.getElementById("promptCancelBtn");
@@ -72,7 +81,21 @@ const translations = {
         goodExamples: "GOOD EXAMPLES",
         badExamples: "AVOID THESE PICTURES",
         start: "START",
-        startIcon: "media/camera_icon.png"
+        startIcon: "media/camera_icon.png",
+        permsTitle: "Please allow all of the\nfollowing permissions\nfor PiliCheck to work\nproperly!",
+        cameraAccess: "Camera Access",
+        cameraDesc: "To be able to\ntake pictures.",
+        galleryAccess: "Gallery Access",
+        galleryDesc: "To be able to\nupload your own\nPili leaf pictures.",
+        allow: "ALLOW",
+        cameraBlockedTitle: "Camera access is blocked",
+        blockedStep1: "Tap the lock (or ⓘ) icon beside the website address.",
+        blockedStep2: "Tap \"Permissions\" or \"Site settings\".",
+        blockedStep3: "Set Camera to \"Allow\", then tap DONE.",
+        iosBlockedStep1: "Open the Settings app, then go to Safari (Apps → Safari on newer iPhones).",
+        iosBlockedStep2: "Tap \"Camera\" and choose \"Allow\".",
+        iosBlockedStep3: "Come back here and tap DONE.",
+        done: "DONE"
     },
     fil: {
         continue: "Magpatuloy",
@@ -108,7 +131,21 @@ const translations = {
         goodExamples: "MAGANDANG HALIMBAWA",
         badExamples: "IWASAN ANG MGA LARAWAN NA ITO",
         start: "SIMULAN",
-        startIcon: "media/camera_icon.png"
+        startIcon: "media/camera_icon.png",
+        permsTitle: "Pakipayagan ang lahat ng\nsumusunod na pahintulot\npara gumana nang maayos\nang PiliCheck!",
+        cameraAccess: "Access sa Camera",
+        cameraDesc: "Para makakuha ng\nmga larawan.",
+        galleryAccess: "Access sa Gallery",
+        galleryDesc: "Para makapag-upload\nng sarili mong mga\nlarawan ng dahon\nng Pili.",
+        allow: "PAYAGAN",
+        cameraBlockedTitle: "Naka-block ang access sa camera",
+        blockedStep1: "I-tap ang icon ng kandado (o ⓘ) sa tabi ng address ng website.",
+        blockedStep2: "I-tap ang \"Permissions\" o \"Site settings\".",
+        blockedStep3: "Gawing \"Allow\" ang Camera, saka i-tap ang TAPOS NA.",
+        iosBlockedStep1: "Buksan ang Settings, saka pumunta sa Safari (Apps → Safari sa mas bagong iPhone).",
+        iosBlockedStep2: "I-tap ang \"Camera\" at piliin ang \"Allow\".",
+        iosBlockedStep3: "Bumalik dito at i-tap ang TAPOS NA.",
+        done: "TAPOS NA"
     }
 };
 
@@ -142,8 +179,14 @@ const uploadTranslations = {
 // Saved for this visit so a refresh keeps the same texts.
 let tipsMode = sessionStorage.getItem("tipsMode") || "capture";
 
-// Fade duration in milliseconds (must match .screen in style.css).
+// Fade duration in milliseconds.
 const FADE_TIME = 150;
+
+// Slower fade used when PermsScreen leaves on its own.
+const SLOW_FADE_TIME = 600;
+
+// How long the green tick stays visible before PermsScreen leaves.
+const ALLOWED_PAUSE = 1500;
 
 // The screen currently shown.
 let currentScreen = continueScreen;
@@ -197,14 +240,18 @@ function applyLanguage(language) {
 // SCREEN SWITCHING
 // ------------------------------
 
-// Quickly fades out the current screen, runs an optional change
+// Fades out the current screen, runs an optional change
 // (like switching to another screen), then fades back in.
-async function fadeAndChange(changeWhileHidden) {
+// fadeTime is optional; the normal quick fade is used without it.
+async function fadeAndChange(changeWhileHidden, fadeTime = FADE_TIME) {
     if (isTransitioning) return;
     isTransitioning = true;
 
+    // Tells the CSS how long the fade should take.
+    document.documentElement.style.setProperty("--fade-time", fadeTime + "ms");
+
     currentScreen.classList.add("faded");
-    await wait(FADE_TIME);
+    await wait(fadeTime);
 
     changeWhileHidden();
 
@@ -212,7 +259,7 @@ async function fadeAndChange(changeWhileHidden) {
     currentScreen.classList.add("faded");
     currentScreen.offsetHeight; // Forces the browser to apply the starting opacity.
     currentScreen.classList.remove("faded");
-    await wait(FADE_TIME);
+    await wait(fadeTime);
 
     isTransitioning = false;
 }
@@ -228,8 +275,8 @@ function showScreen(screen) {
 }
 
 // Fades from the current screen to another screen.
-async function goToScreen(nextScreen) {
-    await fadeAndChange(() => showScreen(nextScreen));
+async function goToScreen(nextScreen, fadeTime = FADE_TIME) {
+    await fadeAndChange(() => showScreen(nextScreen), fadeTime);
     showInstallPromptOnce();
 }
 
@@ -253,7 +300,11 @@ function openSnapTips(mode) {
 // BUTTONS
 // ------------------------------
 
-continueBtn.addEventListener("click", () => goToScreen(homeScreen));
+// Continue skips PermsScreen when the camera is already allowed.
+continueBtn.addEventListener("click", async () => {
+    const cameraState = await getCameraPermission();
+    goToScreen(cameraState === "granted" ? homeScreen : permsScreen);
+});
 
 // Both buttons show the SnapTips screens, with texts for capturing or uploading.
 captureBtn.addEventListener("click", () => openSnapTips("capture"));
@@ -272,6 +323,90 @@ myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
 languageButtons.forEach((button) => {
     button.addEventListener("click", () => switchLanguage(button.dataset.language));
+});
+
+// ------------------------------
+// PERMISSIONS (PERMSSCREEN)
+// ------------------------------
+
+// Returns the camera permission without asking the user:
+// "granted", "denied", or "prompt" (not decided yet).
+async function getCameraPermission() {
+    // Most browsers can report the camera permission directly.
+    try {
+        const status = await navigator.permissions.query({ name: "camera" });
+        return status.state;
+    } catch (error) {
+        // Some older browsers can't, so the backup check below is used.
+    }
+
+    // Backup check: camera names are only shown after the camera was allowed.
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cameraAllowed = devices.some((device) => device.kind === "videoinput" && device.label);
+        return cameraAllowed ? "granted" : "prompt";
+    } catch (error) {
+        return "prompt";
+    }
+}
+
+// Shows the browser's camera permission popup.
+// The camera is turned off right away; only the permission is needed here.
+async function requestCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        stream.getTracks().forEach((track) => track.stop());
+        showCameraAllowed();
+    } catch (error) {
+        // "NotAllowedError" means the user (or the browser settings) blocked the camera.
+        if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+            showCameraBlockedPopup();
+        } else {
+            // Other problems, like a device with no camera.
+            console.error("The camera could not be opened:", error);
+        }
+    }
+}
+
+// Shows the tick and the green outline, hides allowBtn,
+// then slowly fades to HomeScreen after a short pause.
+async function showCameraAllowed() {
+    cameraPermIcon.src = "media/tick_icon.png";
+    cameraPermIcon.classList.add("tick-icon");
+    cameraPerm.classList.add("allowed");
+    allowBtn.hidden = true;
+
+    await wait(ALLOWED_PAUSE);
+    goToScreen(homeScreen, SLOW_FADE_TIME);
+}
+
+// Shows the "camera is blocked" popup with the steps for this device.
+function showCameraBlockedPopup() {
+    iosBlockedSteps.hidden = !isIOS;
+    otherBlockedSteps.hidden = isIOS;
+    cameraBlockedPopup.hidden = false;
+}
+
+// Checks the camera again after the user changed the settings.
+async function checkCameraAgain() {
+    const cameraState = await getCameraPermission();
+
+    if (cameraState === "granted") {
+        showCameraAllowed();
+    } else if (cameraState === "prompt") {
+        // The block was removed but not set to "Allow", so ask again.
+        requestCamera();
+    } else {
+        showCameraBlockedPopup();
+    }
+}
+
+allowBtn.addEventListener("click", requestCamera);
+
+// DONE closes the popup and checks again (the popup comes back if still blocked).
+cameraDoneBtn.addEventListener("click", () => {
+    cameraBlockedPopup.hidden = true;
+    checkCameraAgain();
 });
 
 // ------------------------------
@@ -433,6 +568,15 @@ if (placeholderScreens.includes(savedScreen)) {
 if (savedScreen && savedScreen.classList.contains("screen")) {
     showScreen(savedScreen);
     showInstallPromptOnce();
+}
+
+// After a refresh on PermsScreen, leave it if the camera was allowed meanwhile.
+if (currentScreen === permsScreen) {
+    getCameraPermission().then((cameraState) => {
+        if (cameraState === "granted") {
+            showCameraAllowed();
+        }
+    });
 }
 
 // ------------------------------
