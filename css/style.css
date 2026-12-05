@@ -117,14 +117,16 @@ body {
 #captureBtn,
 #installAppBtn,
 #popupCloseBtn,
-#cameraDoneBtn {
+#cameraDoneBtn,
+#cameraErrorOkBtn {
     background: linear-gradient(to right, #779CFF, #4F7CF3);
 }
 
 /* Blue glow (the HomeScreen buttons use a slightly wider glow, see below) */
 #continueBtn,
 #popupCloseBtn,
-#cameraDoneBtn {
+#cameraDoneBtn,
+#cameraErrorOkBtn {
     box-shadow: 0 0 calc(16 * var(--u)) rgba(100, 141, 249, 0.55);
 }
 
@@ -343,7 +345,8 @@ body {
 }
 
 #popupCloseBtn,
-#cameraDoneBtn {
+#cameraDoneBtn,
+#cameraErrorOkBtn {
     width: 100%;
     height: calc(44 * var(--u));
     margin-top: calc(20 * var(--u));

@@ -36,6 +36,10 @@ const cameraBlockedPopup = document.getElementById("cameraBlockedPopup");
 const iosBlockedSteps = document.getElementById("iosBlockedSteps");
 const otherBlockedSteps = document.getElementById("otherBlockedSteps");
 const cameraDoneBtn = document.getElementById("cameraDoneBtn");
+const cameraErrorPopup = document.getElementById("cameraErrorPopup");
+const noCameraMessage = document.getElementById("noCameraMessage");
+const cameraNotSupportedMessage = document.getElementById("cameraNotSupportedMessage");
+const cameraErrorOkBtn = document.getElementById("cameraErrorOkBtn");
 
 const installPromptPopup = document.getElementById("installPromptPopup");
 const promptCancelBtn = document.getElementById("promptCancelBtn");
@@ -95,7 +99,9 @@ const translations = {
         iosBlockedStep1: "Open the Settings app, then go to Safari (Apps → Safari on newer iPhones).",
         iosBlockedStep2: "Tap \"Camera\" and choose \"Allow\".",
         iosBlockedStep3: "Come back here and tap DONE.",
-        done: "DONE"
+        done: "DONE",
+        noCamera: "No camera was found on this device. You can still upload photos.",
+        cameraNotSupported: "This browser can't use the camera. Please open PiliCheck in Chrome (Android) or Safari (iPhone)."
     },
     fil: {
         continue: "Magpatuloy",
@@ -145,7 +151,9 @@ const translations = {
         iosBlockedStep1: "Buksan ang Settings, saka pumunta sa Safari (Apps → Safari sa mas bagong iPhone).",
         iosBlockedStep2: "I-tap ang \"Camera\" at piliin ang \"Allow\".",
         iosBlockedStep3: "Bumalik dito at i-tap ang TAPOS NA.",
-        done: "TAPOS NA"
+        done: "TAPOS NA",
+        noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
+        cameraNotSupported: "Hindi magamit ng browser na ito ang camera. Buksan ang PiliCheck sa Chrome (Android) o Safari (iPhone)."
     }
 };
 
@@ -353,6 +361,12 @@ async function getCameraPermission() {
 // Shows the browser's camera permission popup.
 // The camera is turned off right away; only the permission is needed here.
 async function requestCamera() {
+    // Some browsers (like some apps' built-in browsers) can't use the camera at all.
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraErrorPopup("notSupported");
+        return;
+    }
+
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         stream.getTracks().forEach((track) => track.stop());
@@ -361,9 +375,13 @@ async function requestCamera() {
         // "NotAllowedError" means the user (or the browser settings) blocked the camera.
         if (error.name === "NotAllowedError" || error.name === "SecurityError") {
             showCameraBlockedPopup();
+        } else if (error.name === "NotFoundError" || error.name === "OverconstrainedError") {
+            // The device has no camera, so the browser skips its permission popup.
+            showCameraErrorPopup("noCamera");
         } else {
-            // Other problems, like a device with no camera.
+            // Any other problem means the camera can't be used in this browser.
             console.error("The camera could not be opened:", error);
+            showCameraErrorPopup("notSupported");
         }
     }
 }
@@ -387,6 +405,13 @@ function showCameraBlockedPopup() {
     cameraBlockedPopup.hidden = false;
 }
 
+// Shows the camera error popup with one of its messages: "noCamera" or "notSupported".
+function showCameraErrorPopup(message) {
+    noCameraMessage.hidden = message !== "noCamera";
+    cameraNotSupportedMessage.hidden = message !== "notSupported";
+    cameraErrorPopup.hidden = false;
+}
+
 // Checks the camera again after the user changed the settings.
 async function checkCameraAgain() {
     const cameraState = await getCameraPermission();
@@ -407,6 +432,12 @@ allowBtn.addEventListener("click", requestCamera);
 cameraDoneBtn.addEventListener("click", () => {
     cameraBlockedPopup.hidden = true;
     checkCameraAgain();
+});
+
+// The camera can't be used here, so OK slowly moves on to HomeScreen.
+cameraErrorOkBtn.addEventListener("click", () => {
+    cameraErrorPopup.hidden = true;
+    goToScreen(homeScreen, SLOW_FADE_TIME);
 });
 
 // ------------------------------
