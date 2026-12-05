@@ -38,6 +38,7 @@ const otherBlockedSteps = document.getElementById("otherBlockedSteps");
 const cameraDoneBtn = document.getElementById("cameraDoneBtn");
 const cameraErrorPopup = document.getElementById("cameraErrorPopup");
 const noCameraMessage = document.getElementById("noCameraMessage");
+const attachCameraMessage = document.getElementById("attachCameraMessage");
 const cameraNotSupportedMessage = document.getElementById("cameraNotSupportedMessage");
 const cameraErrorOkBtn = document.getElementById("cameraErrorOkBtn");
 
@@ -101,6 +102,8 @@ const translations = {
         iosBlockedStep3: "Come back here and tap DONE.",
         done: "DONE",
         noCamera: "No camera was found on this device. You can still upload photos.",
+        attachCamera: "Attach a camera first then click \"OKAY\" below and click \"CAPTURE\" button again.",
+        okay: "OKAY",
         cameraNotSupported: "This browser can't use the camera. Please open PiliCheck in Chrome (Android) or Safari (iPhone)."
     },
     fil: {
@@ -153,6 +156,8 @@ const translations = {
         iosBlockedStep3: "Bumalik dito at i-tap ang TAPOS NA.",
         done: "TAPOS NA",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
+        attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
+        okay: "SIGE",
         cameraNotSupported: "Hindi magamit ng browser na ito ang camera. Buksan ang PiliCheck sa Chrome (Android) o Safari (iPhone)."
     }
 };
@@ -315,7 +320,6 @@ continueBtn.addEventListener("click", async () => {
 });
 
 // Both buttons show the SnapTips screens, with texts for capturing or uploading.
-captureBtn.addEventListener("click", () => openSnapTips("capture"));
 uploadBtn.addEventListener("click", () => openSnapTips("upload"));
 
 snapTipsBackBtn.addEventListener("click", () => goToScreen(homeScreen));
@@ -334,8 +338,12 @@ languageButtons.forEach((button) => {
 });
 
 // ------------------------------
-// PERMISSIONS (PERMSSCREEN)
+// CAMERA PERMISSION (PERMSSCREEN AND CAPTUREBTN)
 // ------------------------------
+
+// What happens once the camera is allowed. It depends on the button that asked:
+// allowBtn shows the tick on PermsScreen, captureBtn opens the SnapTips screens.
+let afterCameraAllowed = showCameraAllowed;
 
 // Returns the camera permission without asking the user:
 // "granted", "denied", or "prompt" (not decided yet).
@@ -370,7 +378,7 @@ async function requestCamera() {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         stream.getTracks().forEach((track) => track.stop());
-        showCameraAllowed();
+        afterCameraAllowed();
     } catch (error) {
         // "NotAllowedError" means the user (or the browser settings) blocked the camera.
         if (error.name === "NotAllowedError" || error.name === "SecurityError") {
@@ -406,8 +414,10 @@ function showCameraBlockedPopup() {
 }
 
 // Shows the camera error popup with one of its messages: "noCamera" or "notSupported".
+// On HomeScreen, the "no camera" message also says to attach one and try CAPTURE again.
 function showCameraErrorPopup(message) {
     noCameraMessage.hidden = message !== "noCamera";
+    attachCameraMessage.hidden = message !== "noCamera" || currentScreen !== homeScreen;
     cameraNotSupportedMessage.hidden = message !== "notSupported";
     cameraErrorPopup.hidden = false;
 }
@@ -417,7 +427,7 @@ async function checkCameraAgain() {
     const cameraState = await getCameraPermission();
 
     if (cameraState === "granted") {
-        showCameraAllowed();
+        afterCameraAllowed();
     } else if (cameraState === "prompt") {
         // The block was removed but not set to "Allow", so ask again.
         requestCamera();
@@ -426,7 +436,23 @@ async function checkCameraAgain() {
     }
 }
 
-allowBtn.addEventListener("click", requestCamera);
+allowBtn.addEventListener("click", () => {
+    afterCameraAllowed = showCameraAllowed;
+    requestCamera();
+});
+
+// CAPTURE opens the SnapTips screens right away if the camera is allowed.
+// If not (for example no camera was found earlier), it asks for the camera first.
+captureBtn.addEventListener("click", async () => {
+    const cameraState = await getCameraPermission();
+
+    if (cameraState === "granted") {
+        openSnapTips("capture");
+    } else {
+        afterCameraAllowed = () => openSnapTips("capture");
+        requestCamera();
+    }
+});
 
 // DONE closes the popup and checks again (the popup comes back if still blocked).
 cameraDoneBtn.addEventListener("click", () => {
@@ -434,10 +460,14 @@ cameraDoneBtn.addEventListener("click", () => {
     checkCameraAgain();
 });
 
-// The camera can't be used here, so OK slowly moves on to HomeScreen.
+// OKAY closes the popup. On PermsScreen it also slowly moves on to HomeScreen,
+// because the camera can't be used there.
 cameraErrorOkBtn.addEventListener("click", () => {
     cameraErrorPopup.hidden = true;
-    goToScreen(homeScreen, SLOW_FADE_TIME);
+
+    if (currentScreen === permsScreen) {
+        goToScreen(homeScreen, SLOW_FADE_TIME);
+    }
 });
 
 // ------------------------------

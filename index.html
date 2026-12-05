@@ -278,18 +278,23 @@ in weird and bad results</p>
     </div>
 
     <!-- Camera error popup: the device has no camera, or the browser can't use it.
-         OK goes on to HomeScreen. -->
+         On PermsScreen, OKAY goes on to HomeScreen. -->
     <div id="cameraErrorPopup" class="popup-overlay" hidden>
         <div class="popup-card">
             <p id="noCameraMessage" class="popup-title" data-text="noCamera">
                 No camera was found on this device. You can still upload photos.
             </p>
 
+            <!-- Only shown when the popup comes from captureBtn on HomeScreen -->
+            <p id="attachCameraMessage" class="popup-title" data-text="attachCamera">
+                Attach a camera first then click "OKAY" below and click "CAPTURE" button again.
+            </p>
+
             <p id="cameraNotSupportedMessage" class="popup-title" data-text="cameraNotSupported">
                 This browser can't use the camera. Please open PiliCheck in Chrome (Android) or Safari (iPhone).
             </p>
 
-            <button id="cameraErrorOkBtn" class="main-btn" type="button" data-text="ok">OK</button>
+            <button id="cameraErrorOkBtn" class="main-btn" type="button" data-text="okay">OKAY</button>
         </div>
     </div>
 

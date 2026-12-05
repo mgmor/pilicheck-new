@@ -353,6 +353,11 @@ body {
     font-size: calc(16 * var(--u));
 }
 
+/* Paragraph spacing before the "attach a camera" sentence */
+#attachCameraMessage {
+    margin-top: calc(14 * var(--u));
+}
+
 /* ------------------------------
    INSTALL PROMPT POPUP
    ------------------------------ */
