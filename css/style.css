@@ -526,6 +526,12 @@ html[lang="fil"] #snapTipsScreen1 .rimu-peeking,
     color: #000000;
 }
 
+/* "PAYO SA PAG-UPLOAD" is longer, so its text is a little smaller to fit the bubble */
+html[lang="fil"][data-mode="upload"] .speech-bubble {
+    font-size: calc(16.5 * var(--u));
+    letter-spacing: calc(1.35 * var(--u));
+}
+
 /* Blue card with the numbered tips */
 .tips-card {
     width: calc(348 * var(--u));
@@ -539,8 +545,10 @@ html[lang="fil"] #snapTipsScreen1 .rimu-peeking,
     gap: calc(40 * var(--u));
 }
 
-/* Filipino tips are all two lines, so they sit closer together */
-html[lang="fil"] .tips-card {
+/* Filipino tips (and the English upload tips) are all two lines,
+   so they sit closer together */
+html[lang="fil"] .tips-card,
+html[data-mode="upload"] .tips-card {
     padding-top: calc(34.5 * var(--u));
     padding-bottom: calc(34.5 * var(--u));
     gap: calc(30 * var(--u));
@@ -608,6 +616,22 @@ html[lang="fil"] .tips-card {
     border-radius: calc(16 * var(--u));
     background: linear-gradient(to right, #7A9E18, #9DCF14);
     box-shadow: 0 0 calc(17 * var(--u)) calc(5 * var(--u)) rgba(139, 255, 99, 0.4);
+}
+
+/* Icon on the left, spaced like the "Capture" button on HomeScreen */
+#startBtn {
+    padding: 0 calc(24 * var(--u)) 0 calc(25 * var(--u));
+    gap: calc(15 * var(--u));
+}
+
+#startBtn img {
+    width: calc(24 * var(--u));
+}
+
+/* With the upload icon, spaced like the "Upload" button on HomeScreen */
+html[data-mode="upload"] #startBtn {
+    padding-left: calc(27 * var(--u));
+    gap: calc(14 * var(--u));
 }
 
 /* ------------------------------

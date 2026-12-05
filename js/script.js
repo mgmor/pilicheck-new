@@ -71,7 +71,8 @@ const translations = {
         snapTips2Title: "MORE SNAP TIPS!",
         goodExamples: "GOOD EXAMPLES",
         badExamples: "AVOID THESE PICTURES",
-        start: "START"
+        start: "START",
+        startIcon: "media/camera_icon.png"
     },
     fil: {
         continue: "Magpatuloy",
@@ -106,9 +107,40 @@ const translations = {
         snapTips2Title: "PAYO SA PAGKUHA",
         goodExamples: "MAGANDANG HALIMBAWA",
         badExamples: "IWASAN ANG MGA LARAWAN NA ITO",
-        start: "SIMULAN"
+        start: "SIMULAN",
+        startIcon: "media/camera_icon.png"
     }
 };
+
+// Text that is different when the SnapTips screens are opened from uploadBtn.
+// The photo was already taken, so the tips are written in the past tense.
+// Any key not listed here uses the normal text above.
+const uploadTranslations = {
+    en: {
+        tip1: "PHOTO HAS ONLY\n1 PILI LEAF",
+        tip2: "USED SUFFICIENT\nLIGHTING",
+        tip3: "KEPT THE LEAF\nIN FOCUS",
+        tip4: "FILLED MOST OF\nTHE FRAME",
+        tip5: "LEAF IS NOT BLURRY OR\nHEAVILY OBSTRUCTED",
+        start: "UPLOAD",
+        startIcon: "media/upload_photo.png"
+    },
+    fil: {
+        snapTipsTitle: "PAYO SA PAG-UPLOAD",
+        snapTips2Title: "PAYO SA PAG-UPLOAD",
+        tip1: "ISANG DAHON PILI LAMANG\nANG NASA LARAWAN",
+        tip2: "SAPAT ANG ILAW\nSA LARAWAN",
+        tip3: "MALINAW AT NAKATUTOK\nANG DAHON",
+        tip4: "PUNO NG DAHON ANG\nKARAMIHAN NG FRAME",
+        tip5: "HINDI MALABO O\nNAKAHARANG ANG DAHON",
+        start: "MAG-UPLOAD",
+        startIcon: "media/upload_photo.png"
+    }
+};
+
+// Which button opened the SnapTips screens: "capture" or "upload".
+// Saved for this visit so a refresh keeps the same texts.
+let tipsMode = sessionStorage.getItem("tipsMode") || "capture";
 
 // Fade duration in milliseconds (must match .screen in style.css).
 const FADE_TIME = 150;
@@ -128,17 +160,28 @@ function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Returns the text (or picture path) for a key in the given language.
+// In upload mode, the upload version is used if there is one.
+function getTranslation(language, key) {
+    const uploadValue = tipsMode === "upload" ? uploadTranslations[language][key] : undefined;
+    return uploadValue || translations[language][key];
+}
+
 // Puts the matching translation into every element with data-text.
+// In upload mode, the upload texts are used where they exist.
 function applyLanguage(language) {
     document.documentElement.lang = language;
 
+    // Lets the CSS style upload mode differently (like the smaller bubble text).
+    document.documentElement.dataset.mode = tipsMode;
+
     document.querySelectorAll("[data-text]").forEach((element) => {
-        element.textContent = translations[language][element.dataset.text];
+        element.textContent = getTranslation(language, element.dataset.text);
     });
 
-    // Some pictures differ per language (like Rimu's greeting), so swap them too.
+    // Some pictures differ per language or mode (like Rimu's greeting), so swap them too.
     document.querySelectorAll("[data-image]").forEach((image) => {
-        image.src = translations[language][image.dataset.image];
+        image.src = getTranslation(language, image.dataset.image);
     });
 
     // Show only the flag for the OTHER language.
@@ -195,20 +238,36 @@ function switchLanguage(language) {
     fadeAndChange(() => applyLanguage(language));
 }
 
+// Opens SnapTipsScreen_1 with the texts for capturing ("capture")
+// or for uploading ("upload") a photo.
+function openSnapTips(mode) {
+    fadeAndChange(() => {
+        tipsMode = mode;
+        sessionStorage.setItem("tipsMode", mode);
+        applyLanguage(document.documentElement.lang);
+        showScreen(snapTipsScreen1);
+    });
+}
+
 // ------------------------------
 // BUTTONS
 // ------------------------------
 
 continueBtn.addEventListener("click", () => goToScreen(homeScreen));
 
-captureBtn.addEventListener("click", () => goToScreen(snapTipsScreen1));
+// Both buttons show the SnapTips screens, with texts for capturing or uploading.
+captureBtn.addEventListener("click", () => openSnapTips("capture"));
+uploadBtn.addEventListener("click", () => openSnapTips("upload"));
+
 snapTipsBackBtn.addEventListener("click", () => goToScreen(homeScreen));
 seeExamplesBtn.addEventListener("click", () => goToScreen(snapTipsScreen2));
 snapTips2BackBtn.addEventListener("click", () => goToScreen(snapTipsScreen1));
 
 // These open blank screens for now, until their designs are ready.
-startBtn.addEventListener("click", () => goToScreen(cameraScreen));
-uploadBtn.addEventListener("click", () => goToScreen(uploadScreen));
+// startBtn leads to the camera or to uploading, depending on which button opened the tips.
+startBtn.addEventListener("click", () => {
+    goToScreen(tipsMode === "upload" ? uploadScreen : cameraScreen);
+});
 myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
 languageButtons.forEach((button) => {
@@ -354,11 +413,10 @@ promptInstallBtn.addEventListener("click", () => {
 // STARTING THE APP
 // ------------------------------
 
-// Use the language chosen on the last visit (saved in localStorage).
+// Use the language chosen on the last visit (saved in localStorage),
+// or English on the first visit. This also applies the upload texts after a refresh.
 const savedLanguage = localStorage.getItem("language");
-if (savedLanguage === "en" || savedLanguage === "fil") {
-    applyLanguage(savedLanguage);
-}
+applyLanguage(savedLanguage === "fil" ? "fil" : "en");
 
 // After a refresh, return to the screen the user was on.
 // sessionStorage is cleared when the site is closed, so a new visit
