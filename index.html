@@ -44,7 +44,7 @@
 
     <!-- HomeScreen: main menu -->
     <main id="homeScreen" class="screen" hidden>
-        <img id="rimuImage" class="rimu" src="media/rimu-hello.png" alt="Rimu says Hello!">
+        <img id="rimuImage" class="rimu" data-image="rimuImage" src="media/rimu-hello.png" alt="Rimu says Hello!">
 
         <button id="captureBtn" class="main-btn" type="button" alt="Capture a Photo">
             <img src="media/camera_icon.png" alt="">
@@ -79,8 +79,109 @@
         </button>
     </main>
 
+    <!-- SnapTipsScreen_1: photo tips shown after tapping captureBtn -->
+    <main id="snapTipsScreen1" class="screen snap-screen" hidden>
+        <!-- Top bar: back arrow and language buttons -->
+        <div class="top-bar">
+            <button id="snapTipsBackBtn" class="back-btn" type="button" aria-label="Back">
+                <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true">
+                    <path d="M0 11 L18 0 V22 Z" fill="#000000" />
+                    <line x1="16" y1="11" x2="44" y2="11" stroke="#000000" stroke-width="4" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <button class="lang-btn" type="button" data-language="fil" aria-label="Switch to Filipino">
+                <img src="media/filiBtn.png" alt="">
+            </button>
+            <button class="lang-btn" type="button" data-language="en" aria-label="Switch to English" hidden>
+                <img src="media/engBtn.png" alt="">
+            </button>
+        </div>
+
+        <!-- Rimu peeking over the tips card; the text sits on the picture's speech bubble.
+             The picture changes with the language (short or long bubble). -->
+        <div class="snap-top">
+            <div class="rimu-bubble">
+                <img class="rimu-peeking" data-image="rimuPeeking" src="media/rimu_peeking-S.png" alt="Rimu">
+                <p class="speech-bubble" data-text="snapTipsTitle">SNAP TIPS!</p>
+            </div>
+        </div>
+
+        <ol class="tips-card">
+            <li><span class="tip-number">1</span><span class="tip-text" data-text="tip1">USE ONLY ONE PILI LEAF</span></li>
+            <li><span class="tip-number">2</span><span class="tip-text" data-text="tip2">USE SUFFICIENT LIGHTING</span></li>
+            <li><span class="tip-number">3</span><span class="tip-text" data-text="tip3">KEEP THE LEAF IN FOCUS</span></li>
+            <li><span class="tip-number">4</span><span class="tip-text" data-text="tip4">FILL MOST OF THE FRAME</span></li>
+            <li><span class="tip-number">5</span><span class="tip-text" data-text="tip5">AVOID BLURRY OR HEAVILY
+OBSTRUCTED LEAVES</span></li>
+        </ol>
+
+        <div class="tips-note-area">
+            <p class="tips-note" data-text="tipsNote">ignoring these tips may result
+in weird and bad results</p>
+        </div>
+
+        <button id="seeExamplesBtn" class="main-btn" type="button" data-text="seeExamples">SEE EXAMPLES</button>
+    </main>
+
+    <!-- SnapTipsScreen_2: good and bad example photos, shown after tapping seeExamplesBtn -->
+    <main id="snapTipsScreen2" class="screen snap-screen" hidden>
+        <!-- Top bar: back arrow and language buttons -->
+        <div class="top-bar">
+            <button id="snapTips2BackBtn" class="back-btn" type="button" aria-label="Back">
+                <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true">
+                    <path d="M0 11 L18 0 V22 Z" fill="#000000" />
+                    <line x1="16" y1="11" x2="44" y2="11" stroke="#000000" stroke-width="4" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <button class="lang-btn" type="button" data-language="fil" aria-label="Switch to Filipino">
+                <img src="media/filiBtn.png" alt="">
+            </button>
+            <button class="lang-btn" type="button" data-language="en" aria-label="Switch to English" hidden>
+                <img src="media/engBtn.png" alt="">
+            </button>
+        </div>
+
+        <!-- Rimu peeking over the cards; the text sits on the picture's speech bubble.
+             Both languages use the long bubble here. -->
+        <div class="snap-top">
+            <div class="rimu-bubble rimu-bubble-long">
+                <img class="rimu-peeking" src="media/rimu_peeking-L.png" alt="Rimu">
+                <p class="speech-bubble" data-text="snapTips2Title">MORE SNAP TIPS!</p>
+            </div>
+        </div>
+
+        <div class="examples">
+            <section class="examples-card">
+                <h2 class="examples-title" data-text="goodExamples">GOOD EXAMPLES</h2>
+                <div class="examples-photos">
+                    <img src="media/goodImg_1.webp" alt="Good example photo of a Pili leaf">
+                    <img src="media/goodImg_2.webp" alt="Good example photo of a Pili leaf">
+                    <img src="media/goodImg_3.webp" alt="Good example photo of a Pili leaf">
+                </div>
+            </section>
+
+            <section class="examples-card">
+                <h2 class="examples-title" data-text="badExamples">AVOID THESE PICTURES</h2>
+                <div class="examples-photos">
+                    <img src="media/badImg_1.webp" alt="Example of a photo to avoid">
+                    <img src="media/badImg_2.webp" alt="Example of a photo to avoid">
+                    <img src="media/badImg_3.webp" alt="Example of a photo to avoid">
+                </div>
+            </section>
+        </div>
+
+        <div class="tips-note-area">
+            <p class="tips-note" data-text="tipsNote">ignoring these tips may result
+in weird and bad results</p>
+        </div>
+
+        <button id="startBtn" class="main-btn" type="button" data-text="start">START</button>
+    </main>
+
     <!-- Placeholder screens: plain background until they are designed -->
-    <main id="captureScreen" class="screen" hidden></main>
+    <main id="cameraScreen" class="screen" hidden></main>
     <main id="uploadScreen" class="screen" hidden></main>
     <main id="myLeavesScreen" class="screen" hidden></main>
 

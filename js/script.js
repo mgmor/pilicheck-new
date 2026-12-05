@@ -4,7 +4,9 @@
 
 const continueScreen = document.getElementById("continueScreen");
 const homeScreen = document.getElementById("homeScreen");
-const captureScreen = document.getElementById("captureScreen");
+const snapTipsScreen1 = document.getElementById("snapTipsScreen1");
+const snapTipsScreen2 = document.getElementById("snapTipsScreen2");
+const cameraScreen = document.getElementById("cameraScreen");
 const uploadScreen = document.getElementById("uploadScreen");
 const myLeavesScreen = document.getElementById("myLeavesScreen");
 
@@ -13,8 +15,11 @@ const captureBtn = document.getElementById("captureBtn");
 const uploadBtn = document.getElementById("uploadBtn");
 const myLeavesBtn = document.getElementById("myLeavesBtn");
 const installAppBtn = document.getElementById("installAppBtn");
+const snapTipsBackBtn = document.getElementById("snapTipsBackBtn");
+const seeExamplesBtn = document.getElementById("seeExamplesBtn");
+const snapTips2BackBtn = document.getElementById("snapTips2BackBtn");
+const startBtn = document.getElementById("startBtn");
 const languageButtons = document.querySelectorAll(".lang-btn");
-const rimuImage = document.getElementById("rimuImage");
 
 const installPopup = document.getElementById("installPopup");
 const iosSteps = document.getElementById("iosSteps");
@@ -41,6 +46,7 @@ const translations = {
         myLeaves: "MY PILI LEAVES",
         installApp: "Install APP",
         rimuImage: "media/rimu-hello.png",
+        rimuPeeking: "media/rimu_peeking-S.png",
         stepsTitle: "Add PiliCheck to your Home Screen",
         iosStep1: "Tap the Share button (or ••• then Share).",
         iosStep2: "Tap \"Add to Home Screen\".",
@@ -53,7 +59,19 @@ const translations = {
         ok: "OK",
         installPromptText: "Add PiliCheck to your home screen for a better experience!",
         cancel: "CANCEL",
-        install: "INSTALL"
+        install: "INSTALL",
+        snapTipsTitle: "SNAP TIPS!",
+        tip1: "USE ONLY ONE PILI LEAF",
+        tip2: "USE SUFFICIENT LIGHTING",
+        tip3: "KEEP THE LEAF IN FOCUS",
+        tip4: "FILL MOST OF THE FRAME",
+        tip5: "AVOID BLURRY OR HEAVILY\nOBSTRUCTED LEAVES",
+        tipsNote: "ignoring these tips may result\nin weird and bad results",
+        seeExamples: "SEE EXAMPLES",
+        snapTips2Title: "MORE SNAP TIPS!",
+        goodExamples: "GOOD EXAMPLES",
+        badExamples: "AVOID THESE PICTURES",
+        start: "START"
     },
     fil: {
         continue: "Magpatuloy",
@@ -61,8 +79,9 @@ const translations = {
         or: "o",
         upload: "MAG-UPLOAD",
         myLeaves: "MY PILI LEAVES",
-        installApp: "I-INSTALL ANG APP",
+        installApp: "I-Install ang APP",
         rimuImage: "media/rimu-kumusta.png",
+        rimuPeeking: "media/rimu_peeking-L.png",
         stepsTitle: "Idagdag ang PiliCheck sa iyong Home Screen",
         iosStep1: "Pindutin ang Share button (o ••• tapos Share).",
         iosStep2: "Pindutin ang \"Add to Home Screen\".",
@@ -75,7 +94,19 @@ const translations = {
         ok: "OK",
         installPromptText: "Idagdag ang PiliCheck sa iyong home screen para sa mas magandang karanasan!",
         cancel: "KANSELA",
-        install: "I-INSTALL"
+        install: "I-INSTALL",
+        snapTipsTitle: "PAYO SA PAGKUHA",
+        tip1: "GUMAMIT LAMANG NG\nISANG DAHON PILI",
+        tip2: "GUMAMIT NG SAPAT NA\nILAW",
+        tip3: "PANATILIHING MALINAW\nAT NAKATUTOK ANG DAHON",
+        tip4: "PUNUIN ANG MALAKING\nBAHAGI NG FRAME",
+        tip5: "IWASAN ANG MALABO O\nNAKAHARANG SA DAHON",
+        tipsNote: "ang hindi pagsunod ng mga payo na\nito ay maaring magdulot ng kakaiba\nat hindi magandang resulta.",
+        seeExamples: "HALIMBAWA",
+        snapTips2Title: "PAYO SA PAGKUHA",
+        goodExamples: "MAGANDANG HALIMBAWA",
+        badExamples: "IWASAN ANG MGA LARAWAN NA ITO",
+        start: "SIMULAN"
     }
 };
 
@@ -105,8 +136,10 @@ function applyLanguage(language) {
         element.textContent = translations[language][element.dataset.text];
     });
 
-    // Rimu's greeting is part of his picture, so swap the picture.
-    rimuImage.src = translations[language].rimuImage;
+    // Some pictures differ per language (like Rimu's greeting), so swap them too.
+    document.querySelectorAll("[data-image]").forEach((image) => {
+        image.src = translations[language][image.dataset.image];
+    });
 
     // Show only the flag for the OTHER language.
     languageButtons.forEach((button) => {
@@ -168,8 +201,13 @@ function switchLanguage(language) {
 
 continueBtn.addEventListener("click", () => goToScreen(homeScreen));
 
+captureBtn.addEventListener("click", () => goToScreen(snapTipsScreen1));
+snapTipsBackBtn.addEventListener("click", () => goToScreen(homeScreen));
+seeExamplesBtn.addEventListener("click", () => goToScreen(snapTipsScreen2));
+snapTips2BackBtn.addEventListener("click", () => goToScreen(snapTipsScreen1));
+
 // These open blank screens for now, until their designs are ready.
-captureBtn.addEventListener("click", () => goToScreen(captureScreen));
+startBtn.addEventListener("click", () => goToScreen(cameraScreen));
 uploadBtn.addEventListener("click", () => goToScreen(uploadScreen));
 myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
@@ -329,7 +367,7 @@ let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"
 
 // For now, the blank screens go back to HomeScreen after a refresh.
 // Remove a screen from this list once it has real content.
-const placeholderScreens = [captureScreen, uploadScreen, myLeavesScreen];
+const placeholderScreens = [cameraScreen, uploadScreen, myLeavesScreen];
 if (placeholderScreens.includes(savedScreen)) {
     savedScreen = homeScreen;
 }
