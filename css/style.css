@@ -816,6 +816,25 @@ html[data-mode="upload"] #startBtn {
     letter-spacing: calc(1 * var(--u));
 }
 
+/* While the browser asks for the camera: gray like the card's outline, can't be clicked */
+#allowBtn.waiting {
+    background-color: #7F7F7F;
+    box-shadow: 0 0 calc(14 * var(--u)) calc(2 * var(--u)) rgba(127, 127, 127, 0.5);
+    cursor: default;
+}
+
+/* Camera allowed: green like the card's outline, with a check instead of the text */
+#allowBtn.allowed {
+    background-color: #7BD62F;
+    box-shadow: 0 0 calc(14 * var(--u)) calc(2 * var(--u)) rgba(123, 214, 47, 0.6);
+    cursor: default;
+}
+
+#allowCheck {
+    width: calc(28 * var(--u));
+    height: calc(28 * var(--u));
+}
+
 /* Filipino names are longer, so they are a little smaller to fit the card */
 html[lang="fil"] .perm-name {
     font-size: calc(19 * var(--u));
@@ -1229,6 +1248,15 @@ html[lang="fil"] .perm-name {
     height: calc(16 * var(--u));
 }
 
+/* Delete question card: shorter than the install prompt (its text is one line),
+   with a very pale red background */
+.delete-card {
+    min-height: 0;
+    padding: calc(28 * var(--u)) calc(16 * var(--u)) calc(13 * var(--u));
+    gap: calc(24 * var(--u));
+    background-color: #FFF0F0;
+}
+
 /* Delete question: gray "Cancel" (keeps the leaf), red "Delete" */
 #deleteCancelBtn {
     background-color: #D9D9D9;
@@ -1310,5 +1338,58 @@ html[lang="fil"] .perm-name {
 @keyframes leaf-popup-fade-out {
     to {
         opacity: 0;
+    }
+}
+
+/* ------------------------------
+   POPUP ANIMATION (every popup except the leaf popup, which has its own)
+   ------------------------------ */
+
+/* The blurred background fades in */
+.popup-overlay {
+    animation: popup-fade-in 0.2s ease-out;
+}
+
+/* The card rises a little while fading in and coming into focus */
+.popup-card,
+.prompt-card {
+    animation: popup-rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Closing does the opposite, a bit faster: the card sinks and fades out */
+.popup-overlay.closing {
+    animation: popup-fade-out 0.18s ease-in forwards;
+}
+
+.popup-overlay.closing .popup-card,
+.popup-overlay.closing .prompt-card {
+    animation: popup-sink-out 0.18s ease-in forwards;
+}
+
+@keyframes popup-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes popup-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes popup-rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(calc(40 * var(--u)));
+        filter: blur(calc(6 * var(--u)));
+    }
+}
+
+@keyframes popup-sink-out {
+    to {
+        opacity: 0;
+        transform: translateY(calc(40 * var(--u)));
+        filter: blur(calc(6 * var(--u)));
     }
 }

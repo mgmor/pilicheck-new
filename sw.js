@@ -38,6 +38,7 @@ const APP_FILES = [
     "/media/download_icon.svg",
     "/media/search_icon.svg",
     "/media/x_icon-G.svg",
+    "/media/check_icon.svg",
     "/media/tick_icon.svg",
     "/media/trash_icon.svg",
     "/icons/icon-192.png",

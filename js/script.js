@@ -46,6 +46,8 @@ const cameraPreview = document.getElementById("cameraPreview");
 const scanPhoto = document.getElementById("scanPhoto");
 const photoInput = document.getElementById("photoInput");
 const allowBtn = document.getElementById("allowBtn");
+const allowText = document.getElementById("allowText");
+const allowCheck = document.getElementById("allowCheck");
 const languageButtons = document.querySelectorAll(".lang-btn");
 
 const installPopup = document.getElementById("installPopup");
@@ -226,7 +228,7 @@ const uploadTranslations = {
         tip4: "FILLED MOST OF\nTHE FRAME",
         tip5: "LEAF IS NOT BLURRY OR\nHEAVILY OBSTRUCTED",
         start: "UPLOAD",
-        startIcon: "media/upload_photo.png"
+        startIcon: "media/upload_photo.svg"
     },
     fil: {
         snapTipsTitle: "PAYO SA PAG-UPLOAD",
@@ -237,7 +239,7 @@ const uploadTranslations = {
         tip4: "PUNO NG DAHON ANG\nKARAMIHAN NG FRAME",
         tip5: "HINDI MALABO O\nNAHAHARANGAN ANG DAHON",
         start: "MAG-UPLOAD",
-        startIcon: "media/upload_photo.png"
+        startIcon: "media/upload_photo.svg"
     }
 };
 
@@ -271,6 +273,34 @@ let isTransitioning = false;
 // Waits for the given number of milliseconds.
 function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// How long a popup's closing animation takes (same as in the CSS).
+const POPUP_CLOSE_TIME = 180;
+
+// Shows a popup; its opening animation (in the CSS) plays by itself.
+function showPopup(popup) {
+    // If the popup is still closing, hide it fully first so the opening animation starts over.
+    if (popup.classList.contains("closing")) {
+        popup.hidden = true;
+        popup.classList.remove("closing");
+        popup.offsetHeight; // Makes the browser notice the popup was hidden.
+    }
+    popup.hidden = false;
+}
+
+// Plays a popup's closing animation, then hides it.
+function hidePopup(popup) {
+    if (popup.hidden) return;
+
+    popup.classList.add("closing");
+    setTimeout(() => {
+        // Only hide it if it wasn't opened again in the meantime.
+        if (popup.classList.contains("closing")) {
+            popup.hidden = true;
+            popup.classList.remove("closing");
+        }
+    }, POPUP_CLOSE_TIME);
 }
 
 // Returns the text (or picture path) for a key in the given language.
@@ -581,13 +611,24 @@ async function requestCamera() {
     }
 }
 
-// Shows the tick and the green outline, hides allowBtn,
+// Changes allowBtn's look:
+// "ready" (blue ALLOW), "waiting" (gray, while the browser asks),
+// or "allowed" (green with a check). Only "ready" can be clicked.
+function setAllowBtn(state) {
+    allowBtn.classList.toggle("waiting", state === "waiting");
+    allowBtn.classList.toggle("allowed", state === "allowed");
+    allowBtn.disabled = state !== "ready";
+    allowText.hidden = state === "allowed";
+    allowCheck.hidden = state !== "allowed";
+}
+
+// Shows the tick, the green outline and the green allowBtn,
 // then slowly fades to HomeScreen after a short pause.
 async function showCameraAllowed() {
-    cameraPermIcon.src = "media/tick_icon.png";
+    cameraPermIcon.src = "media/tick_icon.svg";
     cameraPermIcon.classList.add("tick-icon");
     cameraPerm.classList.add("allowed");
-    allowBtn.hidden = true;
+    setAllowBtn("allowed");
 
     await wait(ALLOWED_PAUSE);
     goToScreen(homeScreen, SLOW_FADE_TIME);
@@ -597,7 +638,7 @@ async function showCameraAllowed() {
 function showCameraBlockedPopup() {
     iosBlockedSteps.hidden = !isIOS;
     otherBlockedSteps.hidden = isIOS;
-    cameraBlockedPopup.hidden = false;
+    showPopup(cameraBlockedPopup);
 }
 
 // Shows the camera error popup with one of its messages: "noCamera" or "notSupported".
@@ -606,7 +647,7 @@ function showCameraErrorPopup(message) {
     noCameraMessage.hidden = message !== "noCamera";
     attachCameraMessage.hidden = message !== "noCamera" || currentScreen !== homeScreen;
     cameraNotSupportedMessage.hidden = message !== "notSupported";
-    cameraErrorPopup.hidden = false;
+    showPopup(cameraErrorPopup);
 }
 
 // Checks the camera again after the user changed the settings.
@@ -623,9 +664,15 @@ async function checkCameraAgain() {
     }
 }
 
-allowBtn.addEventListener("click", () => {
+allowBtn.addEventListener("click", async () => {
     afterCameraAllowed = showCameraAllowed;
-    requestCamera();
+    setAllowBtn("waiting");
+    await requestCamera();
+
+    // If the camera wasn't allowed (blocked or no camera), ALLOW can be tapped again.
+    if (!cameraPerm.classList.contains("allowed")) {
+        setAllowBtn("ready");
+    }
 });
 
 // CAPTURE opens the SnapTips screens (or CaptureScreen) right away if the camera is allowed.
@@ -643,14 +690,14 @@ captureBtn.addEventListener("click", async () => {
 
 // DONE closes the popup and checks again (the popup comes back if still blocked).
 cameraDoneBtn.addEventListener("click", () => {
-    cameraBlockedPopup.hidden = true;
+    hidePopup(cameraBlockedPopup);
     checkCameraAgain();
 });
 
 // OKAY closes the popup. On PermsScreen it also slowly moves on to HomeScreen,
 // because the camera can't be used there.
 cameraErrorOkBtn.addEventListener("click", () => {
-    cameraErrorPopup.hidden = true;
+    hidePopup(cameraErrorPopup);
 
     if (currentScreen === permsScreen) {
         goToScreen(homeScreen, SLOW_FADE_TIME);
@@ -1144,7 +1191,7 @@ function openLeafPopup(scan) {
     const deleteBtn = makeElement("button", "leaf-delete-btn");
     deleteBtn.type = "button";
     const trashIcon = document.createElement("img");
-    trashIcon.src = "media/trash_icon.png";
+    trashIcon.src = "media/trash_icon.svg";
     trashIcon.alt = "";
     deleteBtn.append(trashIcon, makeElement("span", "", "deleteLeaf"));
     deleteBtn.addEventListener("click", () => askToDeleteLeaf(scan));
@@ -1166,18 +1213,18 @@ function askToDeleteLeaf(scan) {
     const language = document.documentElement.lang;
     deleteConfirmText.textContent = getTranslation(language, "deleteQuestion")
         + getTranslation(language, "leafName") + scan.number + "?";
-    deleteConfirmPopup.hidden = false;
+    showPopup(deleteConfirmPopup);
 }
 
 // "Cancel": closes the question and keeps the leaf.
 deleteCancelBtn.addEventListener("click", () => {
-    deleteConfirmPopup.hidden = true;
+    hidePopup(deleteConfirmPopup);
     leafToDelete = null;
 });
 
 // "Delete": closes the question, then deletes the leaf.
 deleteConfirmBtn.addEventListener("click", () => {
-    deleteConfirmPopup.hidden = true;
+    hidePopup(deleteConfirmPopup);
     deleteLeaf(leafToDelete);
     leafToDelete = null;
 });
@@ -1246,7 +1293,7 @@ const isChromiumBrowser = brands.includes("Chromium") && !brands.includes("Andro
 function markAsInstalled() {
     isInstalledApp = true;
     installAppBtn.hidden = true;
-    installPromptPopup.hidden = true;
+    hidePopup(installPromptPopup);
 }
 
 if (isInstalledApp) {
@@ -1287,7 +1334,7 @@ function showInstallPopup(message) {
     firefoxSteps.hidden = message !== "firefox";
     installMaybeInstalled.hidden = message !== "maybeInstalled";
     installNotSupported.hidden = message !== "notSupported";
-    installPopup.hidden = false;
+    showPopup(installPopup);
 }
 
 // Shows the browser's install prompt, the iPhone steps, or a message.
@@ -1317,11 +1364,11 @@ installAppBtn.addEventListener("click", installApp);
 
 // Close the popup with the OK button or by tapping outside the card.
 popupCloseBtn.addEventListener("click", () => {
-    installPopup.hidden = true;
+    hidePopup(installPopup);
 });
 installPopup.addEventListener("click", (event) => {
     if (event.target === installPopup) {
-        installPopup.hidden = true;
+        hidePopup(installPopup);
     }
 });
 
@@ -1338,16 +1385,16 @@ function showInstallPromptOnce() {
     if (sessionStorage.getItem("installPromptShown")) return;
 
     sessionStorage.setItem("installPromptShown", "yes");
-    installPromptPopup.hidden = false;
+    showPopup(installPromptPopup);
 }
 
 promptCancelBtn.addEventListener("click", () => {
-    installPromptPopup.hidden = true;
+    hidePopup(installPromptPopup);
 });
 
 // "Install" does the same as installAppBtn.
 promptInstallBtn.addEventListener("click", () => {
-    installPromptPopup.hidden = true;
+    hidePopup(installPromptPopup);
     installApp();
 });
 

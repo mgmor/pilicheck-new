@@ -60,7 +60,11 @@ properly!</p>
                 <p class="perm-desc" data-text="cameraDesc">To be able to
 take pictures.</p>
             </div>
-            <button id="allowBtn" class="main-btn" type="button" data-text="allow">ALLOW</button>
+            <!-- Blue "ALLOW" → gray while asking → green with a check once allowed -->
+            <button id="allowBtn" class="main-btn" type="button">
+                <span id="allowText" data-text="allow">ALLOW</span>
+                <img id="allowCheck" src="media/check_icon.svg" alt="Allowed" hidden>
+            </button>
         </div>
 
         <!-- Gallery: browsers don't ask for this, so it is always ticked (faded) -->
@@ -347,7 +351,7 @@ in weird and bad results</p>
 
     <!-- Delete question: asks before a leaf is deleted (same card as the install prompt) -->
     <div id="deleteConfirmPopup" class="popup-overlay" hidden>
-        <div class="prompt-card">
+        <div class="prompt-card delete-card">
             <p id="deleteConfirmText" class="prompt-text">Delete Pili Leaf #1?</p>
 
             <div class="prompt-buttons">
