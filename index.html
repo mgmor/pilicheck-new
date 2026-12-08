@@ -54,7 +54,7 @@ properly!</p>
 
         <!-- Camera: gray X until allowed, then a green tick and a green outline -->
         <div id="cameraPerm" class="perm-item perm-card">
-            <img id="cameraPermIcon" class="perm-icon" src="media/x_icon-G.png" alt="">
+            <img id="cameraPermIcon" class="perm-icon" src="media/x_icon-G.svg" alt="">
             <div class="perm-text">
                 <h2 class="perm-name" data-text="cameraAccess">Camera Access</h2>
                 <p class="perm-desc" data-text="cameraDesc">To be able to
@@ -65,7 +65,7 @@ take pictures.</p>
 
         <!-- Gallery: browsers don't ask for this, so it is always ticked (faded) -->
         <div class="perm-item perm-done">
-            <img class="perm-icon tick-icon" src="media/tick_icon.png" alt="">
+            <img class="perm-icon tick-icon" src="media/tick_icon.svg" alt="">
             <div class="perm-text">
                 <h2 class="perm-name" data-text="galleryAccess">Gallery Access</h2>
                 <p class="perm-desc" data-text="galleryDesc">To be able to
@@ -87,14 +87,14 @@ Pili leaf pictures.</p>
         <p class="or-text" data-text="or">or</p>
 
         <button id="uploadBtn" class="main-btn" type="button" alt="Upload a Photo">
-            <img src="media/upload_photo.png" alt="">
+            <img src="media/upload_photo.svg" alt="">
             <span data-text="upload">UPLOAD</span>
         </button>
 
         <hr class="divider">
 
         <button id="myLeavesBtn" class="main-btn" type="button" alt="My Pili Leaves">
-            <img src="media/potplant_icon.png" alt="">
+            <img src="media/potplant_icon.svg" alt="">
             <span data-text="myLeaves">MY PILI LEAVES</span>
         </button>
 
@@ -107,7 +107,7 @@ Pili leaf pictures.</p>
         </button>
 
         <button id="installAppBtn" class="main-btn" type="button" alt="Install App">
-            <img src="media/download_icon.png" alt="">
+            <img src="media/download_icon.svg" alt="">
             <span data-text="installApp">Install APP</span>
         </button>
     </main>
@@ -250,7 +250,7 @@ in weird and bad results</p>
         <p class="or-text" data-text="or">or</p>
 
         <button id="pickPhotoBtn" class="main-btn" type="button">
-            <img src="media/upload_photo.png" alt="">
+            <img src="media/upload_photo.svg" alt="">
             <span data-text="upload">UPLOAD</span>
         </button>
     </main>
@@ -271,7 +271,7 @@ in weird and bad results</p>
         </div>
 
         <button id="analyzeBtn" class="main-btn" type="button">
-            <img src="media/search_icon.png" alt="">
+            <img src="media/search_icon.svg" alt="">
             <span data-text="analyze">ANALYZE</span>
         </button>
 
@@ -281,12 +281,81 @@ in weird and bad results</p>
         <button id="downloadBtn" class="main-btn" type="button" data-text="downloadImage">DOWNLOAD IMAGE</button>
     </main>
 
+    <!-- ScanningScreen: loading screen shown while the photo is being analyzed -->
+    <main id="scanningScreen" class="screen" hidden>
+        <!-- script.js shows the three dots one by one; the text stays
+             centered for any number of dots -->
+        <p class="scanning-title">
+            <span data-text="analyzing">ANALYZING</span><span class="scanning-dot">.</span><span class="scanning-dot">.</span><span class="scanning-dot">.</span>
+        </p>
+
+        <!-- Loading circle: a ring with a gap that spins (see CSS) -->
+        <svg class="scanning-spinner" viewBox="0 0 80 80" aria-hidden="true">
+            <defs>
+                <linearGradient id="spinnerGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#8FAEFF" />
+                    <stop offset="1" stop-color="#4A74EE" />
+                </linearGradient>
+            </defs>
+            <circle cx="40" cy="40" r="35" fill="none" stroke="url(#spinnerGradient)"
+                stroke-width="10" stroke-linecap="round" stroke-dasharray="165 55" />
+        </svg>
+
+        <button id="cancelScanBtn" class="main-btn" type="button" data-text="cancelScan">CANCEL</button>
+    </main>
+
     <!-- Hidden file picker used by the UPLOAD buttons (one photo only) -->
     <input id="photoInput" type="file" accept="image/*" hidden>
 
-    <!-- Placeholder screens: plain background until they are designed -->
+    <!-- Placeholder screen: plain background until it is designed -->
     <main id="analyzeScreen" class="screen" hidden></main>
-    <main id="myLeavesScreen" class="screen" hidden></main>
+
+    <!-- MyPiliLeaves: history of scanned leaves, newest at the top -->
+    <main id="myLeavesScreen" class="screen" hidden>
+        <div class="top-bar">
+            <button id="myLeavesBackBtn" class="back-btn" type="button" aria-label="Back">
+                <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true">
+                    <path d="M0 11 L18 0 V22 Z" fill="#000000" />
+                    <line x1="16" y1="11" x2="44" y2="11" stroke="#000000" stroke-width="4" stroke-linecap="round" />
+                </svg>
+            </button>
+            <p class="my-leaves-title" data-text="myLeavesTitle">my pili leaves.</p>
+        </div>
+
+        <!-- script.js fills this list with one card per scanned leaf -->
+        <div id="leafList" class="leaf-list"></div>
+
+        <!-- Shown only when there are no scanned leaves -->
+        <p id="noLeavesText" class="no-leaves-text" data-text="noLeaves" hidden>No scanned Pili leaf yet...</p>
+
+        <!-- Soft fade at the bottom of the screen; the list scrolls under it -->
+        <div class="leaf-list-fade"></div>
+    </main>
+
+    <!-- Leaf popup: a bigger view of one scanned leaf from MyPiliLeaves -->
+    <div id="leafPopup" class="popup-overlay" hidden>
+        <div id="leafPopupCard" class="leaf-popup-card">
+            <button id="leafPopupCloseBtn" class="leaf-popup-close" type="button" aria-label="Close">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4 4 L16 16 M16 4 L4 16" stroke="#000000" stroke-width="3" stroke-linecap="round" />
+                </svg>
+            </button>
+            <!-- script.js puts the leaf's photo, name, result and date here -->
+            <div id="leafPopupContent"></div>
+        </div>
+    </div>
+
+    <!-- Delete question: asks before a leaf is deleted (same card as the install prompt) -->
+    <div id="deleteConfirmPopup" class="popup-overlay" hidden>
+        <div class="prompt-card">
+            <p id="deleteConfirmText" class="prompt-text">Delete Pili Leaf #1?</p>
+
+            <div class="prompt-buttons">
+                <button id="deleteCancelBtn" class="prompt-btn" type="button" data-text="cancel">CANCEL</button>
+                <button id="deleteConfirmBtn" class="prompt-btn" type="button" data-text="deleteConfirm">DELETE</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Install popup: iPhone or Firefox steps, or a message when the browser can't install -->
     <div id="installPopup" class="popup-overlay" hidden>

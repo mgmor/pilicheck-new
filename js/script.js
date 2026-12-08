@@ -9,6 +9,7 @@ const snapTipsScreen1 = document.getElementById("snapTipsScreen1");
 const snapTipsScreen2 = document.getElementById("snapTipsScreen2");
 const captureScreen = document.getElementById("captureScreen");
 const scanScreen = document.getElementById("scanScreen");
+const scanningScreen = document.getElementById("scanningScreen");
 const analyzeScreen = document.getElementById("analyzeScreen");
 const myLeavesScreen = document.getElementById("myLeavesScreen");
 
@@ -28,6 +29,18 @@ const pickPhotoBtn = document.getElementById("pickPhotoBtn");
 const scanBackBtn = document.getElementById("scanBackBtn");
 const analyzeBtn = document.getElementById("analyzeBtn");
 const downloadBtn = document.getElementById("downloadBtn");
+const cancelScanBtn = document.getElementById("cancelScanBtn");
+const scanningDots = document.querySelectorAll(".scanning-dot");
+const myLeavesBackBtn = document.getElementById("myLeavesBackBtn");
+const leafList = document.getElementById("leafList");
+const noLeavesText = document.getElementById("noLeavesText");
+const leafPopup = document.getElementById("leafPopup");
+const leafPopupContent = document.getElementById("leafPopupContent");
+const leafPopupCloseBtn = document.getElementById("leafPopupCloseBtn");
+const deleteConfirmPopup = document.getElementById("deleteConfirmPopup");
+const deleteConfirmText = document.getElementById("deleteConfirmText");
+const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
 const downloadOrText = document.getElementById("downloadOrText");
 const cameraPreview = document.getElementById("cameraPreview");
 const scanPhoto = document.getElementById("scanPhoto");
@@ -116,6 +129,16 @@ const translations = {
         help: "? Help",
         next: "NEXT",
         analyze: "ANALYZE",
+        analyzing: "ANALYZING",
+        cancelScan: "CANCEL",
+        myLeavesTitle: "my pili leaves.",
+        leafName: "Pili Leaf #",
+        healthy: "HEALTHY",
+        diseased: "DISEASED",
+        noLeaves: "No scanned Pili leaf yet...",
+        deleteLeaf: "delete",
+        deleteQuestion: "Delete ",
+        deleteConfirm: "DELETE",
         downloadImage: "DOWNLOAD IMAGE",
         noCamera: "No camera was found on this device. You can still upload photos.",
         attachCamera: "Attach a camera first then click \"OKAY\" below and click \"CAPTURE\" button again.",
@@ -174,6 +197,16 @@ const translations = {
         help: "? Tulong",
         next: "SUSUNOD",
         analyze: "SURIIN",
+        analyzing: "SINUSURI",
+        cancelScan: "I-KANSELA",
+        myLeavesTitle: "my pili leaves.",
+        leafName: "Dahong Pili #",
+        healthy: "MALUSOG",
+        diseased: "MAY SAKIT",
+        noLeaves: "Wala pang na-scan na dahon ng Pili...",
+        deleteLeaf: "tanggalin",
+        deleteQuestion: "Tanggalin ang ",
+        deleteConfirm: "TANGGALIN",
         downloadImage: "I-DOWNLOAD",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
         attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
@@ -202,7 +235,7 @@ const uploadTranslations = {
         tip2: "SAPAT ANG ILAW\nSA LARAWAN",
         tip3: "MALINAW AT NAKATUTOK\nANG DAHON",
         tip4: "PUNO NG DAHON ANG\nKARAMIHAN NG FRAME",
-        tip5: "HINDI MALABO O\nNAKAHARANG ANG DAHON",
+        tip5: "HINDI MALABO O\nNAHAHARANGAN ANG DAHON",
         start: "MAG-UPLOAD",
         startIcon: "media/upload_photo.png"
     }
@@ -312,6 +345,18 @@ function showScreen(screen) {
         startCamera();
     } else {
         stopCamera();
+    }
+
+    // The loading animation and timer only run while ScanningScreen is shown.
+    if (screen === scanningScreen) {
+        startScanning();
+    } else {
+        stopScanning();
+    }
+
+    // MyPiliLeaves loads the saved leaves every time it is opened.
+    if (screen === myLeavesScreen) {
+        showLeafList();
     }
 
     currentScreen.hidden = true;
@@ -472,7 +517,7 @@ scanBackBtn.addEventListener("click", () => {
 downloadBtn.addEventListener("click", downloadPhoto);
 
 // These open blank screens for now, until their designs are ready.
-analyzeBtn.addEventListener("click", () => goToScreen(analyzeScreen));
+analyzeBtn.addEventListener("click", () => goToScreen(scanningScreen));
 myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
 languageButtons.forEach((button) => {
@@ -831,6 +876,347 @@ async function downloadPhoto() {
 }
 
 // ------------------------------
+// SCANNINGSCREEN
+// ------------------------------
+
+// For now there is no AI model yet, so the loading screen is shown for
+// 2 seconds. Later this will last as long as the model takes to analyze.
+const SCAN_TIME = 2000;
+
+// How fast the dots after "ANALYZING" change (in milliseconds).
+const DOT_TIME = 550;
+
+let scanTimer = null;
+let dotTimer = null;
+
+// Shows 0, 1, 2 or 3 dots after "ANALYZING".
+function showDots(count) {
+    scanningDots.forEach((dot, index) => {
+        dot.classList.toggle("off", index >= count);
+    });
+}
+
+// Starts the dots animation and the timer that ends the loading.
+function startScanning() {
+    stopScanning();
+
+    // Goes 0 → 1 → 2 → 3 dots, then back to 0.
+    let dotCount = 0;
+    showDots(dotCount);
+    dotTimer = setInterval(() => {
+        dotCount = (dotCount + 1) % 4;
+        showDots(dotCount);
+    }, DOT_TIME);
+
+    // After the loading time, go to the (still blank) results screen.
+    // The scan is saved to MyPiliLeaves only when the analyzing finishes (not when cancelled).
+    scanTimer = setTimeout(() => {
+        saveScan(sessionStorage.getItem("photo"));
+        goToScreen(analyzeScreen);
+    }, SCAN_TIME);
+}
+
+// Stops the dots and the timer (when leaving ScanningScreen).
+function stopScanning() {
+    clearInterval(dotTimer);
+    clearTimeout(scanTimer);
+}
+
+// "Cancel" stops the analyzing and goes back to ScanScreen, where the photo is still shown.
+cancelScanBtn.addEventListener("click", () => goToScreen(scanScreen));
+
+// ------------------------------
+// SAVED SCANS (stored on the device)
+// ------------------------------
+
+// The scans are kept in IndexedDB, the browser's built-in database.
+// It stays on this device (also offline) until the site's data is cleared.
+const HISTORY_DB_NAME = "pilicheck";
+const HISTORY_STORE = "scans";
+
+// Opens the database. The first time, it also creates the "scans" table,
+// where every scan gets an id number automatically (1, 2, 3...).
+function openHistory() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(HISTORY_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+            request.result.createObjectStore(HISTORY_STORE, { keyPath: "id", autoIncrement: true });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// Saves one scan: the photo, when it was scanned, and the result.
+// There is no AI model yet, so the result is empty (null) for now.
+async function saveScan(photo) {
+    if (!photo) return;
+
+    try {
+        const database = await openHistory();
+        const transaction = database.transaction(HISTORY_STORE, "readwrite");
+        transaction.objectStore(HISTORY_STORE).add({ photo: photo, date: Date.now(), result: null });
+        askToKeepScans();
+    } catch (error) {
+        console.warn("The scan could not be saved:", error);
+    }
+}
+
+// Asks the browser to keep the saved scans even when the phone is low on space.
+// Chrome decides by itself (no popup); Firefox may ask the user once.
+// Asked only after a scan is saved, and only if the data isn't kept already.
+async function askToKeepScans() {
+    if (!navigator.storage || !navigator.storage.persist) return;
+
+    try {
+        const alreadyKept = await navigator.storage.persisted();
+        if (!alreadyKept) {
+            await navigator.storage.persist();
+        }
+    } catch (error) {
+        // Not a problem: the scans are still saved, just not protected.
+        console.warn("Could not ask to keep the saved scans:", error);
+    }
+}
+
+// Gets all saved scans, oldest first. Gives an empty list if saving isn't possible.
+async function getSavedScans() {
+    try {
+        const database = await openHistory();
+        return await new Promise((resolve, reject) => {
+            const request = database.transaction(HISTORY_STORE).objectStore(HISTORY_STORE).getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    } catch (error) {
+        console.warn("The saved scans could not be loaded:", error);
+        return [];
+    }
+}
+
+// Deletes one saved scan by its id number.
+async function deleteScan(id) {
+    const database = await openHistory();
+    await new Promise((resolve, reject) => {
+        const transaction = database.transaction(HISTORY_STORE, "readwrite");
+        transaction.objectStore(HISTORY_STORE).delete(id);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+    });
+}
+
+// ------------------------------
+// MYPILILEAVES
+// ------------------------------
+
+// TEST CARDS (temporary, remove when the AI model is added):
+// "both" shows a healthy and a diseased test card as the oldest leaves,
+// "healthy" or "diseased" shows only that one,
+// "none" hides them (to see the "No scanned Pili leaf yet..." message).
+const TEST_CARDS = "both";
+
+// How many test cards are switched on. Saved scans are numbered after them.
+const TEST_CARD_COUNT = { both: 2, healthy: 1, diseased: 1, none: 0 }[TEST_CARDS];
+
+// Makes a test leaf with the test photo, the given result and its number.
+function makeTestScan(result, number) {
+    return { photo: "media/goodImg_1.webp", date: Date.now(), result: result, number: number, isTest: true };
+}
+
+// Test cards that were deleted. They are not really saved, so they
+// only stay gone until the page is refreshed.
+const deletedTestResults = [];
+
+// Gives the test leaves to show, oldest first (healthy is #1, diseased is #2).
+function getTestScans() {
+    const testScans = [];
+    if (TEST_CARDS === "both" || TEST_CARDS === "healthy") {
+        testScans.push(makeTestScan("Healthy", 1));
+    }
+    if (TEST_CARDS === "both" || TEST_CARDS === "diseased") {
+        testScans.push(makeTestScan("[disease name]", TEST_CARD_COUNT));
+    }
+    return testScans.filter((scan) => !deletedTestResults.includes(scan.result));
+}
+
+// Month names for the dates, like "August 08, 2026" or "Agosto 08, 2026".
+const MONTHS = {
+    en: ["January", "February", "March", "April", "May", "June", "July",
+        "August", "September", "October", "November", "December"],
+    fil: ["Enero", "Pebrero", "Marso", "Abril", "Mayo", "Hunyo", "Hulyo",
+        "Agosto", "Setyembre", "Oktubre", "Nobyembre", "Disyembre"]
+};
+
+// Turns a saved time into a date like "August 08, 2026" in the current language.
+function formatDate(time) {
+    const date = new Date(time);
+    const month = MONTHS[document.documentElement.lang][date.getMonth()];
+    const day = String(date.getDate()).padStart(2, "0");
+    return month + " " + day + ", " + date.getFullYear();
+}
+
+// Makes an element with a class and (optionally) a translated text.
+function makeElement(tag, className, textKey) {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (textKey) {
+        element.dataset.text = textKey;
+        element.textContent = getTranslation(document.documentElement.lang, textKey);
+    }
+    return element;
+}
+
+// Makes the white result box: "HEALTHY", or "DISEASED" with the disease name.
+// Gives nothing when the scan has no result yet.
+function makeStatusBox(result) {
+    if (!result) return null;
+
+    if (result === "Healthy") {
+        return makeElement("span", "leaf-status", "healthy");
+    }
+
+    const box = makeElement("span", "leaf-status diseased");
+    const diseaseName = makeElement("span", "disease-name");
+    diseaseName.textContent = "• " + result;
+    box.append(makeElement("span", "diseased-label", "diseased"), diseaseName);
+    return box;
+}
+
+// Makes the photo and the details (name, result, date) of one leaf.
+// Used by both the list cards and the popup.
+function makeLeafDetails(scan) {
+    const photoFrame = makeElement("span", "leaf-photo");
+    const photo = document.createElement("img");
+    photo.src = scan.photo;
+    photo.alt = "Photo of the Pili leaf";
+    if (scan.isTest) photo.classList.add("test-photo");
+    photoFrame.append(photo);
+
+    const info = makeElement("span", "leaf-info");
+    const name = makeElement("span", "leaf-name");
+    name.append(makeElement("span", "", "leafName"), String(scan.number));
+    info.append(name);
+
+    const statusBox = makeStatusBox(scan.result);
+    if (statusBox) info.append(statusBox);
+
+    const date = makeElement("span", "leaf-date");
+    date.textContent = formatDate(scan.date);
+    info.append(date);
+
+    return [photoFrame, info];
+}
+
+// Fills MyPiliLeaves with a card for every saved leaf, newest at the top.
+async function showLeafList() {
+    const savedScans = await getSavedScans();
+
+    // Each leaf keeps its number, even after other leaves are deleted.
+    // The saved id is never reused, so it works as the number
+    // (moved up past the test cards while they are switched on).
+    savedScans.forEach((scan) => {
+        scan.number = scan.id + TEST_CARD_COUNT;
+    });
+
+    // The test leaves go first, so they count as the oldest.
+    const scans = getTestScans().concat(savedScans);
+
+    leafList.replaceChildren();
+    noLeavesText.hidden = scans.length > 0;
+
+    // Newest at the top, so the list is gone through from the end.
+    for (let index = scans.length - 1; index >= 0; index--) {
+        const scan = scans[index];
+        const card = document.createElement("button");
+        card.className = "leaf-card";
+        card.type = "button";
+        card.append(...makeLeafDetails(scan));
+        card.addEventListener("click", () => openLeafPopup(scan));
+        leafList.append(card);
+    }
+}
+
+// Shows the popup with a bigger view of one leaf,
+// with a "delete" button below the result box.
+function openLeafPopup(scan) {
+    const [photoFrame, info] = makeLeafDetails(scan);
+
+    const deleteBtn = makeElement("button", "leaf-delete-btn");
+    deleteBtn.type = "button";
+    const trashIcon = document.createElement("img");
+    trashIcon.src = "media/trash_icon.png";
+    trashIcon.alt = "";
+    deleteBtn.append(trashIcon, makeElement("span", "", "deleteLeaf"));
+    deleteBtn.addEventListener("click", () => askToDeleteLeaf(scan));
+
+    // The date is the last line, so the button goes just above it.
+    info.insertBefore(deleteBtn, info.lastElementChild);
+
+    leafPopupContent.replaceChildren(photoFrame, info);
+    leafPopup.classList.remove("closing");
+    leafPopup.hidden = false;
+}
+
+// The leaf waiting for the user to confirm deleting it.
+let leafToDelete = null;
+
+// Asks "Delete Pili Leaf #2?" before deleting anything.
+function askToDeleteLeaf(scan) {
+    leafToDelete = scan;
+    const language = document.documentElement.lang;
+    deleteConfirmText.textContent = getTranslation(language, "deleteQuestion")
+        + getTranslation(language, "leafName") + scan.number + "?";
+    deleteConfirmPopup.hidden = false;
+}
+
+// "Cancel": closes the question and keeps the leaf.
+deleteCancelBtn.addEventListener("click", () => {
+    deleteConfirmPopup.hidden = true;
+    leafToDelete = null;
+});
+
+// "Delete": closes the question, then deletes the leaf.
+deleteConfirmBtn.addEventListener("click", () => {
+    deleteConfirmPopup.hidden = true;
+    deleteLeaf(leafToDelete);
+    leafToDelete = null;
+});
+
+// Deletes a leaf, closes the popup and updates the list.
+async function deleteLeaf(scan) {
+    try {
+        if (scan.isTest) {
+            deletedTestResults.push(scan.result);
+        } else {
+            await deleteScan(scan.id);
+        }
+    } catch (error) {
+        console.warn("The scan could not be deleted:", error);
+    }
+
+    closeLeafPopup();
+    showLeafList();
+}
+
+// Plays the closing animation, then hides the popup.
+function closeLeafPopup() {
+    leafPopup.classList.add("closing");
+    setTimeout(() => {
+        leafPopup.hidden = true;
+        leafPopup.classList.remove("closing");
+    }, 180);
+}
+
+leafPopupCloseBtn.addEventListener("click", closeLeafPopup);
+
+// Tapping the blurred background (outside the card) also closes the popup.
+leafPopup.addEventListener("click", (event) => {
+    if (event.target === leafPopup) closeLeafPopup();
+});
+
+myLeavesBackBtn.addEventListener("click", () => goToScreen(homeScreen));
+
+// ------------------------------
 // INSTALL APP BUTTON
 // ------------------------------
 
@@ -981,9 +1367,14 @@ let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"
 
 // For now, the blank screens go back to HomeScreen after a refresh.
 // Remove a screen from this list once it has real content.
-const placeholderScreens = [analyzeScreen, myLeavesScreen];
+const placeholderScreens = [analyzeScreen];
 if (placeholderScreens.includes(savedScreen)) {
     savedScreen = homeScreen;
+}
+
+// A refresh stops the analyzing, so go back to ScanScreen with the photo.
+if (savedScreen === scanningScreen) {
+    savedScreen = scanScreen;
 }
 
 // ScanScreen needs its photo back; without it, go to HomeScreen instead.

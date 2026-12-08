@@ -964,3 +964,351 @@ html[lang="fil"] .perm-name {
     font-weight: 500;
     font-size: calc(15 * var(--u));
 }
+
+/* ------------------------------
+   SCANNINGSCREEN (loading while analyzing)
+   ------------------------------ */
+
+/* "ANALYZING" with the three dots */
+.scanning-title {
+    margin-top: calc(228 * var(--u));
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: calc(24 * var(--u));
+    line-height: calc(28 * var(--u));
+    letter-spacing: calc(2 * var(--u));
+    color: #000000;
+    text-shadow: 0 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.25);
+}
+
+/* Hidden dots are removed from the line, so the text re-centers with each dot */
+.scanning-dot.off {
+    display: none;
+}
+
+/* Blue loading ring with a soft blue glow */
+.scanning-spinner {
+    width: calc(80 * var(--u));
+    height: calc(80 * var(--u));
+    margin-top: calc(81 * var(--u));
+    filter: drop-shadow(0 0 calc(6 * var(--u)) rgba(100, 141, 249, 0.6));
+    /* Spinning pace: the time for one full turn (smaller = faster) */
+    animation: spin .7s linear infinite;
+}
+
+/* Turns the ring one full circle, over and over */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Red "Cancel" button with a wide warm glow */
+#cancelScanBtn {
+    min-width: calc(106 * var(--u));
+    height: calc(41 * var(--u));
+    margin-top: calc(269 * var(--u));
+    padding: 0 calc(18 * var(--u));
+    border-radius: calc(14 * var(--u));
+    background-color: #FF8B8B;
+    box-shadow: 0 0 calc(40 * var(--u)) calc(10 * var(--u)) rgba(255, 170, 110, 0.35);
+    font-size: calc(15 * var(--u));
+    letter-spacing: calc(1.5 * var(--u));
+}
+
+/* ------------------------------
+   MYPILILEAVES (scan history)
+   ------------------------------ */
+
+/* "my pili leaves." on the right of the top bar */
+.my-leaves-title {
+    position: absolute;
+    top: calc(33 * var(--u));
+    right: calc(26 * var(--u));
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: calc(20 * var(--u));
+    line-height: calc(24 * var(--u));
+    color: #3B412B;
+}
+
+/* Column of leaf cards. The small bottom space lets the last card
+   rest partly inside the bottom fade, like the design. */
+.leaf-list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(15 * var(--u));
+    padding: calc(88 * var(--u)) 0 calc(31 * var(--u));
+}
+
+/* One scanned leaf: photo on the left, details on the right */
+.leaf-card {
+    width: calc(340 * var(--u));
+    min-height: calc(170 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(19 * var(--u));
+    padding: calc(12 * var(--u)) calc(13 * var(--u));
+    border: none;
+    border-radius: calc(25 * var(--u));
+    background: linear-gradient(to right, #7A9E18, #9DCF14);
+    box-shadow: 0 0 calc(17 * var(--u)) calc(5 * var(--u)) rgba(139, 255, 99, 0.4);
+    text-align: left;
+    cursor: pointer;
+}
+
+/* White-framed photo; the picture is cropped to fill the whole frame */
+.leaf-photo {
+    flex-shrink: 0;
+    width: calc(120 * var(--u));
+    height: calc(145 * var(--u));
+    border: calc(2.5 * var(--u)) solid #FFFFFF;
+    border-radius: calc(14 * var(--u));
+    background-color: #D9D9D9;
+    overflow: hidden;
+}
+
+.leaf-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* The test picture has its own white border and rounded corners built in,
+   so it is zoomed in to hide them (only used by the test card) */
+.leaf-photo img.test-photo {
+    transform: scale(1.35);
+}
+
+/* Name, result and date stacked on top of each other */
+.leaf-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: "Roboto Mono", monospace;
+}
+
+/* "Pili Leaf #1" */
+.leaf-name {
+    font-weight: 700;
+    font-size: calc(20 * var(--u));
+    line-height: calc(24 * var(--u));
+    color: #FFFFFF;
+    text-shadow: 0 0 calc(6 * var(--u)) rgba(0, 0, 0, 0.2);
+}
+
+/* Result box: "HEALTHY" in a pale green pill,
+   or "DISEASED" with the disease name in a pale red box */
+.leaf-status {
+    margin-top: calc(23 * var(--u));
+    padding: calc(7 * var(--u)) calc(11 * var(--u));
+    border-radius: calc(16 * var(--u));
+    background-color: #EFFFE0;
+    box-shadow: 0 0 calc(8 * var(--u)) rgba(0, 0, 0, 0.15);
+    font-weight: 700;
+    font-size: calc(14 * var(--u));
+    line-height: calc(18 * var(--u));
+    color: #2E7D0F;
+}
+
+.leaf-status.diseased {
+    padding-right: calc(8 * var(--u));
+    border-radius: calc(12 * var(--u));
+    background-color: #FFECEC;
+    color: #000000;
+}
+
+/* Each line of the diseased box on its own row */
+.diseased-label,
+.disease-name {
+    display: block;
+}
+
+.diseased-label {
+    color: #E02424;
+}
+
+.disease-name {
+    padding-left: calc(8 * var(--u));
+    font-weight: 500;
+}
+
+/* Faint date at the bottom */
+.leaf-date {
+    margin-top: calc(20 * var(--u));
+    font-weight: 500;
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* Faint message in the middle of the screen when nothing was scanned yet */
+.no-leaves-text {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: calc(330 * var(--u));
+    transform: translate(-50%, -50%);
+    font-family: "Roboto Mono", monospace;
+    font-weight: 500;
+    font-size: calc(15 * var(--u));
+    text-align: center;
+    color: rgba(0, 0, 0, 0.35);
+}
+
+/* Bottom fade: see-through at the top, background color at the bottom.
+   Taps go through it to the cards underneath. */
+.leaf-list-fade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(166 * var(--u));
+    background: linear-gradient(to bottom, rgba(234, 255, 211, 0), #EAFFD3 82%);
+    pointer-events: none;
+}
+
+/* ------------------------------
+   LEAF POPUP
+   ------------------------------ */
+
+/* Green card like the list cards, with the photo on top */
+.leaf-popup-card {
+    position: relative;
+    width: calc(300 * var(--u));
+    padding: calc(20 * var(--u));
+    border-radius: calc(25 * var(--u));
+    background: linear-gradient(to right, #7A9E18, #9DCF14);
+    box-shadow: 0 0 calc(17 * var(--u)) calc(5 * var(--u)) rgba(139, 255, 99, 0.4);
+    /* Pops in: grows, fades in and comes into focus quickly */
+    animation: leaf-popup-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The leaf details go under each other in the popup */
+#leafPopupContent {
+    display: flex;
+    flex-direction: column;
+    gap: calc(16 * var(--u));
+}
+
+/* Bigger photo, same shape as the list photos */
+.leaf-popup-card .leaf-photo {
+    width: calc(260 * var(--u));
+    height: calc(314 * var(--u));
+    border-width: calc(3 * var(--u));
+    border-radius: calc(18 * var(--u));
+}
+
+/* The date is brighter in the popup so it stands out on the light green */
+.leaf-popup-card .leaf-date {
+    color: rgba(255, 255, 255, 0.7);
+    text-shadow: 0 0 calc(6 * var(--u)) rgba(0, 0, 0, 0.2);
+}
+
+/* Faint red "delete" pill (same shape as "HEALTHY") below the result box */
+.leaf-delete-btn {
+    margin-top: calc(12 * var(--u));
+    padding: calc(7 * var(--u)) calc(11 * var(--u));
+    border: none;
+    border-radius: calc(16 * var(--u));
+    background-color: #FFD9D9;
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+    font-family: "Roboto Mono", monospace;
+    font-weight: 700;
+    font-size: calc(14 * var(--u));
+    line-height: calc(18 * var(--u));
+    color: #E02424;
+    cursor: pointer;
+}
+
+.leaf-delete-btn img {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+}
+
+/* Delete question: gray "Cancel" (keeps the leaf), red "Delete" */
+#deleteCancelBtn {
+    background-color: #D9D9D9;
+    box-shadow: 0 0 calc(10 * var(--u)) rgba(0, 0, 0, 0.2);
+}
+
+#deleteConfirmBtn {
+    background-color: #FF8B8B;
+    box-shadow: 0 0 calc(10 * var(--u)) rgba(255, 139, 139, 0.7);
+}
+
+/* Round white close button on the card's top-right corner */
+.leaf-popup-close {
+    position: absolute;
+    top: calc(-12 * var(--u));
+    right: calc(-12 * var(--u));
+    z-index: 1;
+    width: calc(40 * var(--u));
+    height: calc(40 * var(--u));
+    border: none;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    box-shadow: 0 0 calc(10 * var(--u)) rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.leaf-popup-close svg {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+}
+
+/* The blurred background fades in together with the card */
+#leafPopup {
+    animation: leaf-popup-fade 0.2s ease-out;
+}
+
+/* Closing does the opposite, a bit faster */
+#leafPopup.closing {
+    animation: leaf-popup-fade-out 0.18s ease-in forwards;
+}
+
+#leafPopup.closing .leaf-popup-card {
+    animation: leaf-popup-out 0.18s ease-in forwards;
+}
+
+@keyframes leaf-popup-in {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+        filter: blur(calc(6 * var(--u)));
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+@keyframes leaf-popup-fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes leaf-popup-out {
+    to {
+        opacity: 0;
+        transform: scale(0.8);
+        filter: blur(calc(6 * var(--u)));
+    }
+}
+
+@keyframes leaf-popup-fade-out {
+    to {
+        opacity: 0;
+    }
+}
