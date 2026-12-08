@@ -31,6 +31,39 @@
     font-display: swap;
 }
 
+/* Used by the result screens (ScannedScreenH and ScannedScreenD) */
+@font-face {
+    font-family: "Outfit";
+    src: url("../fonts/Outfit-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-display: swap;
+}
+
+/* "100% HEALTHY" and "100% [DISEASE]" titles */
+@font-face {
+    font-family: "Outfit";
+    src: url("../fonts/Outfit-ExtraBold.ttf") format("truetype");
+    font-weight: 800;
+    font-display: swap;
+}
+
+/* Text inside the disease drawer */
+@font-face {
+    font-family: "Outfit";
+    src: url("../fonts/Outfit-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-display: swap;
+}
+
+/* The italic labels on the result screens (like "Recommended Action:") */
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/Inter-Italic.ttf") format("truetype");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
 /* ------------------------------
    SCALING UNIT
    ------------------------------ */
@@ -1392,4 +1425,375 @@ html[lang="fil"] .perm-name {
         transform: translateY(calc(40 * var(--u)));
         filter: blur(calc(6 * var(--u)));
     }
+}
+
+/* ------------------------------
+   SCANNEDSCREENH (healthy result)
+   ------------------------------ */
+
+/* The bottom padding is 0 so SCAN ANOTHER can touch the bottom edge */
+.result-screen {
+    padding-top: calc(60 * var(--u));
+    overflow: hidden;
+}
+
+/* Square version of the photo box from ScanScreen */
+.result-photo-box {
+    height: calc(330 * var(--u));
+}
+
+/* Round light-blue button in the photo's bottom-right corner */
+.result-download-btn {
+    position: absolute;
+    right: calc(15 * var(--u));
+    bottom: calc(15 * var(--u));
+    width: calc(47 * var(--u));
+    height: calc(47 * var(--u));
+    border: none;
+    border-radius: 50%;
+    background-color: #A9BBEC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.result-download-btn img {
+    width: calc(20 * var(--u));
+}
+
+/* "100% HEALTHY" in green with a soft green glow */
+.result-title {
+    margin-top: calc(20 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: calc(800 * var(--u));
+    font-size: calc(25 * var(--u));
+    line-height: calc(28 * var(--u));
+    letter-spacing: calc(2.7 * var(--u));
+    white-space: nowrap;
+    padding-left: calc(2.7 * var(--u));
+    word-spacing: calc(4 * var(--u));
+}
+
+.healthy-title {
+    color: #5EAF00;
+    text-shadow: 0 0 calc(10 * var(--u)) rgba(200, 255, 165, 1), 0 0 calc(22 * var(--u)) rgba(200, 255, 165, 1);
+}
+
+/* The two findings, each with a green check icon on the left */
+.result-checks {
+    list-style: none;
+    margin-top: calc(35 * var(--u));
+    display: flex;
+    flex-direction: column;
+    gap: calc(20 * var(--u));
+}
+
+.result-checks li {
+    display: flex;
+    align-items: center;
+    gap: calc(21 * var(--u));
+}
+
+.result-checks img {
+    width: calc(20 * var(--u));
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 calc(5 * var(--u)) rgba(200, 255, 165, 1)) drop-shadow(0 0 calc(10 * var(--u)) rgba(200, 255, 165, 1));
+}
+
+/* "pre-line" keeps the line breaks written in the translations */
+.result-checks span {
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    font-size: calc(18 * var(--u));
+    line-height: calc(23 * var(--u));
+    letter-spacing: calc(1.7 * var(--u));
+    white-space: pre-line;
+    color: #2F332A;
+}
+
+/* "Recommended Action:" in italics */
+.result-action-label {
+    margin-top: calc(49 * var(--u));
+    font-family: "Inter", sans-serif;
+    font-style: italic;
+    font-weight: calc(400 * var(--u));
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(2.2 * var(--u));
+    color: #2F332A;
+}
+
+/* The bottom margin keeps at least the design's space above SCAN ANOTHER */
+.result-action {
+    margin-top: calc(15 * var(--u));
+    margin-bottom: calc(57 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    font-size: calc(18 * var(--u));
+    line-height: calc(23 * var(--u));
+    letter-spacing: calc(1.8 * var(--u));
+    white-space: pre-line;
+    text-align: center;
+    color: #2F332A;
+}
+
+/* Blue button stuck to the bottom of the screen: only the top corners
+   are rounded, like a tab coming up from the bottom edge */
+.scan-another-btn {
+    flex-shrink: 0;
+    width: calc(248 * var(--u));
+    height: calc(70 * var(--u));
+    margin-top: auto;
+    padding-bottom: calc(6 * var(--u));
+    gap: calc(16 * var(--u));
+    border-radius: calc(25 * var(--u)) calc(25 * var(--u)) 0 0;
+    background-color: #789DFF;
+    box-shadow: 0 0 calc(14 * var(--u)) rgba(120, 157, 255, 0.35);
+    font-size: calc(18.5 * var(--u));
+    letter-spacing: calc(1.5 * var(--u));
+    font-family: "Outfit", sans-serif;
+}
+
+.scan-another-btn img {
+    width: calc(24 * var(--u));
+}
+
+/* ------------------------------
+   SCANNEDSCREEND (disease detected)
+   ------------------------------ */
+
+/* Starts lower than ScannedScreenH to make room for the back arrow */
+.diseased-screen {
+    padding-top: calc(80 * var(--u));
+}
+
+/* "100% [DISEASE]" in red with a soft red glow */
+.diseased-title {
+    color: #FF3333;
+    text-shadow: 0 0 calc(12 * var(--u)) rgba(255, 90, 90, 0.35), 0 0 calc(24 * var(--u)) rgba(255, 90, 90, 0.35);
+}
+
+.severity-label {
+    margin-top: calc(37 * var(--u));
+}
+
+/* The severity level under "Severity Level:" */
+.result-value {
+    margin-top: calc(8 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    font-size: calc(18 * var(--u));
+    line-height: calc(23 * var(--u));
+    letter-spacing: calc(1.8 * var(--u));
+    color: #2F332A;
+}
+
+.symptoms-label {
+    margin-top: calc(29 * var(--u));
+}
+
+/* Same text style as the recommended action; the red bar comes after it */
+.key-symptoms {
+    margin-top: calc(8 * var(--u));
+    margin-bottom: calc(46 * var(--u));
+}
+
+/* Red bar stuck to the bottom of the screen with a red glow.
+   Tapping anywhere on it opens the drawer. */
+.learn-more-bar {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: calc(480 * var(--u));
+    height: calc(123 * var(--u));
+    margin-top: auto;
+    padding-top: calc(43 * var(--u));
+    border: none;
+    border-radius: calc(42 * var(--u)) calc(42 * var(--u)) 0 0;
+    background-color: #FE8181;
+    box-shadow: 0 0 calc(24 * var(--u)) rgba(254, 129, 129, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    cursor: pointer;
+}
+
+/* Light pink rounded labels: LEARN MORE, WHAT HAPPENED? and WHAT CAN I DO? */
+.drawer-pill {
+    display: flex;
+    align-items: center;
+    height: calc(40 * var(--u));
+    /* A bit more space on the left balances the letter spacing after the last letter */
+    padding: 0 calc(17 * var(--u)) 0 calc(21 * var(--u));
+    border-radius: calc(20 * var(--u));
+    background-color: #FEA1A1;
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    font-size: calc(18.5 * var(--u));
+    letter-spacing: calc(3 * var(--u));
+    color: #FFECEC;
+    white-space: nowrap;
+}
+
+/* ------------------------------
+   DISEASE DRAWER
+   ------------------------------ */
+
+/* Dark, blurred background behind the drawer */
+.drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    /* A stronger blur than the other popups, so the screen behind is not readable (like the design) */
+    -webkit-backdrop-filter: blur(calc(16 * var(--u))); /* Needed for Safari */
+    backdrop-filter: blur(calc(16 * var(--u)));
+    animation: popup-fade-in 0.3s ease-out;
+}
+
+/* The red panel that slides up from the bottom */
+.drawer-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: calc(480 * var(--u));
+    height: calc(736 * var(--u));
+    margin: 0 auto;
+    border-radius: calc(42 * var(--u)) calc(42 * var(--u)) 0 0;
+    background-color: #FE8181;
+    box-shadow: 0 0 calc(24 * var(--u)) rgba(254, 129, 129, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: drawer-slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Closing: the drawer slides back down while the background fades.
+   (0.18s matches POPUP_CLOSE_TIME in script.js) */
+.drawer-overlay.closing {
+    animation: popup-fade-out 0.18s ease-in forwards;
+}
+
+.drawer-overlay.closing .drawer-panel {
+    animation: drawer-slide-down 0.18s ease-in forwards;
+}
+
+@keyframes drawer-slide-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes drawer-slide-down {
+    to {
+        transform: translateY(100%);
+    }
+}
+
+/* "✕ CLOSE" at the top of the drawer */
+.drawer-close {
+    margin-top: calc(18 * var(--u));
+    /* The extra right padding moves it a bit left of center, like the design */
+    padding: calc(4 * var(--u)) calc(16 * var(--u)) calc(4 * var(--u)) calc(8 * var(--u));
+    border: none;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: 600;
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(1.7 * var(--u));
+    color: #FFD9D9;
+    cursor: pointer;
+}
+
+.drawer-close svg {
+    width: calc(12 * var(--u));
+    height: calc(12 * var(--u));
+}
+
+/* WHAT HAPPENED? stays at the top while the text below it scrolls */
+.drawer-panel > .drawer-pill {
+    flex-shrink: 0;
+    height: calc(38 * var(--u));
+    margin-top: calc(34 * var(--u));
+    font-size: calc(18 * var(--u));
+    letter-spacing: calc(2.2 * var(--u));
+}
+
+/* The scrolling part; its own scrollbar is hidden (see .drawer-scrollbar) */
+.drawer-scroll {
+    flex: 1;
+    width: 100%;
+    margin-top: calc(10 * var(--u));
+    padding: calc(9 * var(--u)) calc(46 * var(--u)) calc(40 * var(--u)) calc(36 * var(--u));
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.drawer-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* White paragraphs, stretched to both edges like the design */
+.drawer-text {
+    align-self: stretch;
+    margin-bottom: calc(20 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: 600;
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(1.6 * var(--u));
+    text-align: justify;
+    color: #FFFFFF;
+}
+
+/* Bullet points, moved in a little from the paragraphs */
+.drawer-list {
+    align-self: stretch;
+    list-style: none;
+    margin-bottom: calc(20 * var(--u));
+    padding-left: calc(10 * var(--u));
+    font-family: "Outfit", sans-serif;
+    font-weight: 600;
+    font-size: calc(15 * var(--u));
+    line-height: calc(20 * var(--u));
+    letter-spacing: calc(2 * var(--u));
+    color: #FFFFFF;
+}
+
+.drawer-list li::before {
+    content: "•";
+    margin-right: calc(7 * var(--u));
+}
+
+/* WHAT CAN I DO? inside the scrolling text */
+.drawer-scroll .drawer-pill {
+    flex-shrink: 0;
+    height: calc(38 * var(--u));
+    /* The left margin centers it on the drawer (the text area has more padding on the right) */
+    margin: calc(12 * var(--u)) 0 calc(24 * var(--u)) calc(10 * var(--u));
+    font-size: calc(18 * var(--u));
+    letter-spacing: calc(2.2 * var(--u));
+}
+
+/* Thin scroll line on the right: pink track with a white part that moves */
+.drawer-scrollbar {
+    position: absolute;
+    top: calc(128 * var(--u));
+    bottom: calc(59 * var(--u));
+    right: calc(17 * var(--u));
+    width: calc(2 * var(--u));
+    background-color: #FEA7A7;
+}
+
+.drawer-scroll-thumb {
+    width: 100%;
+    background-color: #FFFFFF;
 }

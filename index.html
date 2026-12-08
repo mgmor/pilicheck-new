@@ -311,8 +311,121 @@ in weird and bad results</p>
     <!-- Hidden file picker used by the UPLOAD buttons (one photo only) -->
     <input id="photoInput" type="file" accept="image/*" hidden>
 
-    <!-- Placeholder screen: plain background until it is designed -->
-    <main id="analyzeScreen" class="screen" hidden></main>
+    <!-- ScannedScreenH: result shown when the leaf is analyzed as healthy -->
+    <main id="scannedScreenH" class="screen result-screen" hidden>
+        <!-- The analyzed photo, with a round button to save it -->
+        <div class="photo-box result-photo-box">
+            <img id="resultPhotoH" class="photo-box-media" alt="Photo of the Pili leaf">
+            <button id="resultDownloadBtnH" class="result-download-btn" type="button" aria-label="Download image">
+                <img src="media/save_photo_icon.svg" alt="">
+            </button>
+        </div>
+
+        <!-- script.js puts the model's confidence (like "100%") in the first span -->
+        <p class="result-title healthy-title">
+            <span id="healthyPercent">100%</span> <span data-text="healthy">HEALTHY</span>
+        </p>
+
+        <ul class="result-checks">
+            <li>
+                <img src="media/healthy_check_icon.svg" alt="">
+                <span data-text="noDisease">No Disease Detected.</span>
+            </li>
+            <li>
+                <img src="media/healthy_check_icon.svg" alt="">
+                <span data-text="cleanSurface">Normal and clean
+leaf surface.</span>
+            </li>
+        </ul>
+
+        <p class="result-action-label" data-text="recommendedAction">Recommended Action:</p>
+        <p class="result-action" data-text="healthyAction">Continue regular watering,
+sunlight exposure, and
+standard soil fertilization.</p>
+
+        <!-- Sits at the very bottom of the screen; its bottom edge goes past the screen -->
+        <button id="scanAnotherBtnH" class="main-btn scan-another-btn" type="button">
+            <img src="media/camera_icon.png" alt="">
+            <span data-text="scanAnother">SCAN ANOTHER</span>
+        </button>
+    </main>
+
+    <!-- ScannedScreenD: result shown when a disease is detected.
+         The disease details are placeholders until the real information is ready. -->
+    <main id="scannedScreenD" class="screen result-screen diseased-screen" hidden>
+        <div class="top-bar">
+            <button id="resultBackBtnD" class="back-btn" type="button" aria-label="Back">
+                <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true">
+                    <path d="M0 11 L18 0 V22 Z" fill="#000000" />
+                    <line x1="16" y1="11" x2="44" y2="11" stroke="#000000" stroke-width="4" stroke-linecap="round" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="photo-box result-photo-box">
+            <img id="resultPhotoD" class="photo-box-media" alt="Photo of the Pili leaf">
+            <button id="resultDownloadBtnD" class="result-download-btn" type="button" aria-label="Download image">
+                <img src="media/save_photo_icon.svg" alt="">
+            </button>
+        </div>
+
+        <!-- script.js puts the model's confidence (like "100%") in the first span -->
+        <p class="result-title diseased-title">
+            <span id="diseasePercent">100%</span> <span id="diseaseName">[DISEASE]</span>
+        </p>
+
+        <p class="result-action-label severity-label" data-text="severityLevel">Severity Level:</p>
+        <p id="severityLevel" class="result-value">[level]</p>
+
+        <p class="result-action-label symptoms-label" data-text="keySymptoms">Key Symptoms:</p>
+        <p id="keySymptoms" class="result-action key-symptoms">Lorem Ipsum is simply dummy
+text of the printing and
+typesetting industry.</p>
+
+        <!-- Red bar at the bottom: tapping anywhere on it opens the drawer -->
+        <button id="learnMoreBtn" class="learn-more-bar" type="button">
+            <span class="drawer-pill" data-text="learnMore">LEARN MORE</span>
+        </button>
+    </main>
+
+    <!-- Disease drawer: slides up from the bottom of ScannedScreenD.
+         The texts are placeholders until the real disease information is ready. -->
+    <div id="diseaseDrawer" class="drawer-overlay" hidden>
+        <div class="drawer-panel">
+            <button id="drawerCloseBtn" class="drawer-close" type="button">
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M1 1 L11 11 M11 1 L1 11" stroke="#FFD9D9" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+                <span data-text="close">CLOSE</span>
+            </button>
+
+            <p class="drawer-pill" data-text="whatHappened">WHAT HAPPENED?</p>
+
+            <!-- Only this part scrolls; the thin line on the right shows the scroll position -->
+            <div id="drawerScroll" class="drawer-scroll">
+                <p class="drawer-text">Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets.</p>
+                <ul class="drawer-list">
+                    <li>Lorem Ipsum simple dummy text.</li>
+                    <li>Lorem Ipsum simple dummy text.</li>
+                    <li>Lorem Ipsum simple dummy text.</li>
+                </ul>
+                <p class="drawer-text">It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.</p>
+
+                <p class="drawer-pill" data-text="whatCanIDo">WHAT CAN I DO?</p>
+
+                <p class="drawer-text">Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966.</p>
+                <ul class="drawer-list">
+                    <li>Lorem Ipsum simple dummy text.</li>
+                    <li>Lorem Ipsum simple dummy text.</li>
+                    <li>Lorem Ipsum simple dummy text.</li>
+                </ul>
+            </div>
+
+            <div class="drawer-scrollbar" aria-hidden="true">
+                <div id="drawerScrollThumb" class="drawer-scroll-thumb"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- MyPiliLeaves: history of scanned leaves, newest at the top -->
     <main id="myLeavesScreen" class="screen" hidden>

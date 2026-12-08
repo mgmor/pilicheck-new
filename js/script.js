@@ -10,7 +10,8 @@ const snapTipsScreen2 = document.getElementById("snapTipsScreen2");
 const captureScreen = document.getElementById("captureScreen");
 const scanScreen = document.getElementById("scanScreen");
 const scanningScreen = document.getElementById("scanningScreen");
-const analyzeScreen = document.getElementById("analyzeScreen");
+const scannedScreenH = document.getElementById("scannedScreenH");
+const scannedScreenD = document.getElementById("scannedScreenD");
 const myLeavesScreen = document.getElementById("myLeavesScreen");
 
 const continueBtn = document.getElementById("continueBtn");
@@ -34,6 +35,19 @@ const scanningDots = document.querySelectorAll(".scanning-dot");
 const myLeavesBackBtn = document.getElementById("myLeavesBackBtn");
 const leafList = document.getElementById("leafList");
 const noLeavesText = document.getElementById("noLeavesText");
+const resultPhotoH = document.getElementById("resultPhotoH");
+const resultDownloadBtnH = document.getElementById("resultDownloadBtnH");
+const healthyPercent = document.getElementById("healthyPercent");
+const scanAnotherBtnH = document.getElementById("scanAnotherBtnH");
+const resultBackBtnD = document.getElementById("resultBackBtnD");
+const resultPhotoD = document.getElementById("resultPhotoD");
+const resultDownloadBtnD = document.getElementById("resultDownloadBtnD");
+const diseasePercent = document.getElementById("diseasePercent");
+const learnMoreBtn = document.getElementById("learnMoreBtn");
+const diseaseDrawer = document.getElementById("diseaseDrawer");
+const drawerCloseBtn = document.getElementById("drawerCloseBtn");
+const drawerScroll = document.getElementById("drawerScroll");
+const drawerScrollThumb = document.getElementById("drawerScrollThumb");
 const leafPopup = document.getElementById("leafPopup");
 const leafPopupContent = document.getElementById("leafPopupContent");
 const leafPopupCloseBtn = document.getElementById("leafPopupCloseBtn");
@@ -141,6 +155,17 @@ const translations = {
         deleteLeaf: "delete",
         deleteQuestion: "Delete ",
         deleteConfirm: "DELETE",
+        noDisease: "No Disease Detected.",
+        cleanSurface: "Normal and clean\nleaf surface.",
+        recommendedAction: "Recommended Action:",
+        healthyAction: "Continue regular watering,\nsunlight exposure, and\nstandard soil fertilization.",
+        scanAnother: "SCAN ANOTHER",
+        severityLevel: "Severity Level:",
+        keySymptoms: "Key Symptoms:",
+        learnMore: "LEARN MORE",
+        close: "CLOSE",
+        whatHappened: "WHAT HAPPENED?",
+        whatCanIDo: "WHAT CAN I DO?",
         downloadImage: "DOWNLOAD IMAGE",
         noCamera: "No camera was found on this device. You can still upload photos.",
         attachCamera: "Attach a camera first then click \"OKAY\" below and click \"CAPTURE\" button again.",
@@ -209,6 +234,18 @@ const translations = {
         deleteLeaf: "tanggalin",
         deleteQuestion: "Tanggalin ang ",
         deleteConfirm: "TANGGALIN",
+        noDisease: "Walang Nakitang Sakit.",
+        cleanSurface: "Normal at malinis ang\nibabaw ng dahon.",
+        recommendedAction: "Inirerekomendang Gawin:",
+        healthyAction: "Ipagpatuloy ang regular na\npagdidilig, pagpapaaraw, at\nkaraniwang pag-aabono ng lupa.",
+        scanAnother: "MAG-SCAN MULI",
+        // ScannedScreenD: still in English until the Filipino text is provided.
+        severityLevel: "Severity Level:",
+        keySymptoms: "Key Symptoms:",
+        learnMore: "LEARN MORE",
+        close: "CLOSE",
+        whatHappened: "WHAT HAPPENED?",
+        whatCanIDo: "WHAT CAN I DO?",
         downloadImage: "I-DOWNLOAD",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
         attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
@@ -546,7 +583,6 @@ scanBackBtn.addEventListener("click", () => {
 });
 downloadBtn.addEventListener("click", downloadPhoto);
 
-// These open blank screens for now, until their designs are ready.
 analyzeBtn.addEventListener("click", () => goToScreen(scanningScreen));
 myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
@@ -955,12 +991,31 @@ function startScanning() {
         showDots(dotCount);
     }, DOT_TIME);
 
-    // After the loading time, go to the (still blank) results screen.
+    // After the loading time, show the result.
     // The scan is saved to MyPiliLeaves only when the analyzing finishes (not when cancelled).
     scanTimer = setTimeout(() => {
-        saveScan(sessionStorage.getItem("photo"));
-        goToScreen(analyzeScreen);
+        const photo = sessionStorage.getItem("photo");
+        saveScan(photo);
+
+        // TEMPORARY: there is no AI model yet, so the scans take turns
+        // showing the healthy and the diseased result with the design's "100%".
+        // Replace this with the model's real result and confidence once the model is added.
+        if (getTestResult() === "healthy") {
+            showHealthyResult(photo, 100);
+            goToScreen(scannedScreenH);
+        } else {
+            showDiseasedResult(photo, 100);
+            goToScreen(scannedScreenD);
+        }
     }, SCAN_TIME);
+}
+
+// TEMPORARY (until the model is added): gives "healthy" and "diseased" in turns.
+// The last one is remembered on the device, so the turns continue after closing the app.
+function getTestResult() {
+    const result = localStorage.getItem("lastTestResult") === "healthy" ? "diseased" : "healthy";
+    localStorage.setItem("lastTestResult", result);
+    return result;
 }
 
 // Stops the dots and the timer (when leaving ScanningScreen).
@@ -971,6 +1026,78 @@ function stopScanning() {
 
 // "Cancel" stops the analyzing and goes back to ScanScreen, where the photo is still shown.
 cancelScanBtn.addEventListener("click", () => goToScreen(scanScreen));
+
+// ------------------------------
+// SCANNEDSCREENH (healthy result)
+// ------------------------------
+
+// Puts the analyzed photo and the confidence (0-100) on ScannedScreenH.
+// The confidence is remembered for this visit, so a refresh keeps it.
+function showHealthyResult(photo, percent) {
+    resultPhotoH.src = photo;
+    healthyPercent.textContent = percent + "%";
+    sessionStorage.setItem("resultPercent", percent);
+}
+
+// The round button on the photo saves it to the device (same as DOWNLOAD IMAGE).
+resultDownloadBtnH.addEventListener("click", downloadPhoto);
+
+// SCAN ANOTHER opens the camera; its back arrow then goes to HomeScreen.
+scanAnotherBtnH.addEventListener("click", () => {
+    setCaptureFromTips(false);
+    goToScreen(captureScreen);
+});
+
+// ------------------------------
+// SCANNEDSCREEND (disease detected)
+// ------------------------------
+
+// Puts the analyzed photo and the confidence (0-100) on ScannedScreenD.
+// The disease name, severity and texts are placeholders for now.
+function showDiseasedResult(photo, percent) {
+    resultPhotoD.src = photo;
+    diseasePercent.textContent = percent + "%";
+    sessionStorage.setItem("resultPercent", percent);
+}
+
+resultDownloadBtnD.addEventListener("click", downloadPhoto);
+
+// The scan is already saved in MyPiliLeaves, so back goes to HomeScreen.
+resultBackBtnD.addEventListener("click", () => goToScreen(homeScreen));
+
+// ------------------------------
+// DISEASE DRAWER (slides up from the bottom of ScannedScreenD)
+// ------------------------------
+
+// Opens the drawer at the top of its text.
+function openDrawer() {
+    showPopup(diseaseDrawer);
+    drawerScroll.scrollTop = 0;
+    updateDrawerScrollbar();
+}
+
+// Moves and sizes the thin scroll line to match how far the text is scrolled.
+// (Phones hide or ignore styled scrollbars, so the design's line is drawn by hand.)
+function updateDrawerScrollbar() {
+    const visible = drawerScroll.clientHeight;
+    const total = drawerScroll.scrollHeight;
+    const track = drawerScrollThumb.parentElement.clientHeight;
+
+    // The thumb is as tall as the visible part is compared to all the text.
+    const thumbHeight = track * Math.min(1, visible / total);
+    const maxScroll = total - visible;
+    const scrolled = maxScroll > 0 ? drawerScroll.scrollTop / maxScroll : 0;
+
+    drawerScrollThumb.style.height = thumbHeight + "px";
+    drawerScrollThumb.style.transform = "translateY(" + scrolled * (track - thumbHeight) + "px)";
+}
+
+learnMoreBtn.addEventListener("click", openDrawer);
+drawerCloseBtn.addEventListener("click", () => hidePopup(diseaseDrawer));
+drawerScroll.addEventListener("scroll", updateDrawerScrollbar);
+window.addEventListener("resize", () => {
+    if (!diseaseDrawer.hidden) updateDrawerScrollbar();
+});
 
 // ------------------------------
 // SAVED SCANS (stored on the device)
@@ -1412,13 +1539,6 @@ applyLanguage(savedLanguage === "fil" ? "fil" : "en");
 // always starts at E.ContinueScreen.
 let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"));
 
-// For now, the blank screens go back to HomeScreen after a refresh.
-// Remove a screen from this list once it has real content.
-const placeholderScreens = [analyzeScreen];
-if (placeholderScreens.includes(savedScreen)) {
-    savedScreen = homeScreen;
-}
-
 // A refresh stops the analyzing, so go back to ScanScreen with the photo.
 if (savedScreen === scanningScreen) {
     savedScreen = scanScreen;
@@ -1429,6 +1549,22 @@ if (savedScreen === scanScreen) {
     const savedPhoto = sessionStorage.getItem("photo");
     if (savedPhoto) {
         showPhoto(savedPhoto, photoSource);
+    } else {
+        savedScreen = homeScreen;
+    }
+}
+
+// The result screens also need their photo (and their percent) back.
+if (savedScreen === scannedScreenH || savedScreen === scannedScreenD) {
+    const savedPhoto = sessionStorage.getItem("photo");
+    const savedPercent = sessionStorage.getItem("resultPercent") || 100;
+    if (savedPhoto) {
+        showPhoto(savedPhoto, photoSource);
+        if (savedScreen === scannedScreenH) {
+            showHealthyResult(savedPhoto, savedPercent);
+        } else {
+            showDiseasedResult(savedPhoto, savedPercent);
+        }
     } else {
         savedScreen = homeScreen;
     }
