@@ -1797,3 +1797,108 @@ html[lang="fil"] .perm-name {
     width: 100%;
     background-color: #FFFFFF;
 }
+
+/* ------------------------------
+   EXTRA ANIMATIONS
+   Each part only works while its switch is on (ANIMATIONS in script.js
+   adds the "anim-..." class to the page).
+   ------------------------------ */
+
+/* --- buttonPress: buttons shrink a little while pressed, then spring back --- */
+
+/* "scale" is used instead of "transform" so it doesn't undo a button's own transform */
+html.anim-buttonPress button {
+    transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html.anim-buttonPress button:active:not(.waiting) {
+    scale: 0.96;
+    transition-duration: 0.08s;
+}
+
+/* Very wide buttons shrink less, so they don't look like they jump */
+html.anim-buttonPress .learn-more-bar:active,
+html.anim-buttonPress .leaf-card:active {
+    scale: 0.985;
+}
+
+/* --- screenSlide: screens move a little while fading ---
+   "top" is used instead of "transform", so the fixed fade at the bottom
+   of MyPiliLeaves stays in place. */
+html.anim-screenSlide .screen {
+    position: relative;
+    top: 0;
+    transition: opacity var(--fade-time, 0.15s) ease, top var(--fade-time, 0.15s) ease-out;
+}
+
+/* Forward: the old screen leaves upward and the new one comes up from below */
+html.anim-screenSlide[data-slide="forward"] .screen.faded {
+    top: calc(-12 * var(--u));
+}
+
+html.anim-screenSlide[data-slide="forward"] .screen.faded.entering {
+    top: calc(12 * var(--u));
+}
+
+/* Back: the opposite way */
+html.anim-screenSlide[data-slide="back"] .screen.faded {
+    top: calc(12 * var(--u));
+}
+
+html.anim-screenSlide[data-slide="back"] .screen.faded.entering {
+    top: calc(-12 * var(--u));
+}
+
+/* --- contentSequence: parts of a screen (or leaf cards) appear one after another ---
+   "translate" is used instead of "transform" so it doesn't undo an element's own transform. */
+html.anim-contentSequence .reveal-start > * {
+    opacity: 0;
+    translate: 0 calc(10 * var(--u));
+}
+
+/* Each part waits 60ms longer than the one before it (--order is set by script.js) */
+html.anim-contentSequence .revealing > * {
+    transition: opacity 0.35s ease-out, translate 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--order, 0) * 60ms);
+}
+
+/* --- smallTouches --- */
+
+/* SCAN ANOTHER and the red LEARN MORE bar rise up from the bottom edge */
+html.anim-smallTouches .rising > .scan-another-btn,
+html.anim-smallTouches .rising > .learn-more-bar {
+    animation: rise-from-bottom 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+@keyframes rise-from-bottom {
+    from {
+        translate: 0 100%;
+    }
+}
+
+/* The round download button grows a little and settles back when tapped */
+html.anim-smallTouches .result-download-btn.popping {
+    animation: button-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes button-pop {
+    40% {
+        scale: 1.18;
+    }
+}
+
+/* A deleted leaf card fades, shrinks and closes the gap it leaves.
+   (0.45s matches LEAF_REMOVE_TIME in script.js) */
+html.anim-smallTouches .leaf-card.removing {
+    height: 0 !important;
+    min-height: 0;
+    margin-bottom: calc(-15 * var(--u));
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    scale: 0.9;
+    overflow: hidden;
+    pointer-events: none;
+    transition: height 0.45s ease, min-height 0.45s ease, margin-bottom 0.45s ease,
+        padding 0.45s ease, opacity 0.25s ease, scale 0.3s ease;
+}

@@ -340,6 +340,85 @@ function hidePopup(popup) {
     }, POPUP_CLOSE_TIME);
 }
 
+// ------------------------------
+// ANIMATION SWITCHES
+// ------------------------------
+
+// Each extra animation can be turned off here by changing true to false.
+//   buttonPress:     buttons shrink a little while pressed and spring back
+//   screenSlide:     screens slide a little while fading (up = forward, down = back)
+//   contentSequence: a screen's parts (and the leaf cards) appear one after another
+//   smallTouches:    the percent counts up, bottom buttons rise in,
+//                    the round download button pops, deleted leaf cards shrink away
+const ANIMATIONS = {
+    buttonPress: true,
+    screenSlide: true,
+    contentSequence: true,
+    smallTouches: true
+};
+
+// Phones set to "reduce motion" get none of the extra animations.
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Adds a class like "anim-buttonPress" to the page for each animation that is on,
+// so the CSS only plays the animations that are switched on.
+Object.keys(ANIMATIONS).forEach((name) => {
+    document.documentElement.classList.toggle("anim-" + name, ANIMATIONS[name] && !reduceMotion);
+});
+
+// True when the given animation is switched on.
+function isAnimationOn(name) {
+    return document.documentElement.classList.contains("anim-" + name);
+}
+
+// iPhones only show the pressed look (:active in the CSS) when the page listens for touches.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
+// Makes the visible children of an element fade and rise in one after another
+// (each waits a little longer, set by --order in the CSS).
+function revealChildren(parent) {
+    if (!isAnimationOn("contentSequence")) return;
+
+    const items = [...parent.children].filter((child) => getComputedStyle(child).display !== "none");
+    items.forEach((child, index) => {
+        // After 8 items, the rest appear together so long lists don't take too long.
+        child.style.setProperty("--order", Math.min(index, 8));
+    });
+
+    // Start hidden, then let the CSS transition bring each child in.
+    parent.classList.remove("revealing");
+    parent.classList.add("reveal-start");
+    parent.offsetHeight; // Makes the browser apply the hidden starting look first.
+    parent.classList.replace("reveal-start", "revealing");
+    setTimeout(() => parent.classList.remove("revealing"), 1200);
+}
+
+// Counts a percent text up from 0% to the given number.
+function countUp(element, target) {
+    if (!isAnimationOn("smallTouches")) return;
+
+    const duration = 900;
+    const startTime = performance.now();
+
+    function step(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        // Starts fast and slows down near the end.
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = Math.round(eased * target) + "%";
+        if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+
+// Plays a quick "pop" on a button (see .popping in the CSS).
+function popButton(button) {
+    if (!isAnimationOn("smallTouches")) return;
+
+    button.classList.remove("popping");
+    button.offsetHeight; // Lets the pop restart if tapped again quickly.
+    button.classList.add("popping");
+}
+
 // Returns the text (or picture path) for a key in the given language.
 // In upload mode, the upload version is used if there is one.
 function getTranslation(language, key) {
@@ -383,26 +462,38 @@ function applyLanguage(language) {
 // Fades out the current screen, runs an optional change
 // (like switching to another screen), then fades back in.
 // fadeTime is optional; the normal quick fade is used without it.
-async function fadeAndChange(changeWhileHidden, fadeTime = FADE_TIME) {
+// slide is "forward", "back" or "none" (used by the screenSlide animation).
+async function fadeAndChange(changeWhileHidden, fadeTime = FADE_TIME, slide = "none") {
     if (isTransitioning) return;
     isTransitioning = true;
 
-    // Tells the CSS how long the fade should take.
+    // Tells the CSS how long the fade should take and which way to slide.
     document.documentElement.style.setProperty("--fade-time", fadeTime + "ms");
+    document.documentElement.dataset.slide = slide;
 
     currentScreen.classList.add("faded");
     await wait(fadeTime);
 
     changeWhileHidden();
 
-    // Start invisible, then fade in.
-    currentScreen.classList.add("faded");
-    currentScreen.offsetHeight; // Forces the browser to apply the starting opacity.
-    currentScreen.classList.remove("faded");
+    // Start invisible (and, when sliding, a little off to the side it comes from), then fade in.
+    currentScreen.classList.add("faded", "entering");
+    currentScreen.offsetHeight; // Forces the browser to apply the starting look.
+    currentScreen.classList.remove("faded", "entering");
     await wait(fadeTime);
 
     isTransitioning = false;
 }
+
+// Which way the next screen change slides: back arrows set "back".
+let nextSlide = "forward";
+
+// Runs before the back arrows' own click code, so the change after it slides back.
+document.addEventListener("click", (event) => {
+    if (event.target.closest(".back-btn")) {
+        nextSlide = "back";
+    }
+}, true);
 
 // Shows a screen right away (no fade) and remembers it for this visit,
 // so refreshing the page stays on the same screen.
@@ -421,9 +512,15 @@ function showScreen(screen) {
         stopScanning();
     }
 
-    // MyPiliLeaves loads the saved leaves every time it is opened.
+    // MyPiliLeaves loads the saved leaves every time it is opened (the cards appear one by one).
     if (screen === myLeavesScreen) {
-        showLeafList();
+        showLeafList(true);
+    }
+
+    // During a screen change, the new screen starts faded out
+    // (and, when sliding, a little off to the side it comes from).
+    if (isTransitioning) {
+        screen.classList.add("faded", "entering");
     }
 
     currentScreen.hidden = true;
@@ -433,9 +530,33 @@ function showScreen(screen) {
     sessionStorage.setItem("currentScreen", screen.id);
 }
 
+// Gives the slide direction for this screen change and resets it to "forward".
+function takeSlide() {
+    const slide = nextSlide;
+    nextSlide = "forward";
+    return slide;
+}
+
+// Shows a screen (while it is faded out) and starts its entrance animations.
+function enterScreen(screen) {
+    showScreen(screen);
+
+    // The screen's parts appear one after another
+    // (MyPiliLeaves does this for its cards instead, in showLeafList).
+    if (screen !== myLeavesScreen) {
+        revealChildren(screen);
+    }
+
+    // Lets the bottom buttons (SCAN ANOTHER, LEARN MORE) rise into place.
+    if (isAnimationOn("smallTouches")) {
+        screen.classList.add("rising");
+        setTimeout(() => screen.classList.remove("rising"), 1000);
+    }
+}
+
 // Fades from the current screen to another screen.
 async function goToScreen(nextScreen, fadeTime = FADE_TIME) {
-    await fadeAndChange(() => showScreen(nextScreen), fadeTime);
+    await fadeAndChange(() => enterScreen(nextScreen), fadeTime, takeSlide());
     showInstallPromptOnce();
 }
 
@@ -457,8 +578,8 @@ function setTips(flow, mode) {
 function goToTips(screen, flow, mode) {
     fadeAndChange(() => {
         setTips(flow, mode);
-        showScreen(screen);
-    });
+        enterScreen(screen);
+    }, FADE_TIME, takeSlide());
 }
 
 // Opens SnapTipsScreen_1 with the texts for capturing ("capture")
@@ -1002,9 +1123,11 @@ function startScanning() {
         // Replace this with the model's real result and confidence once the model is added.
         if (getTestResult() === "healthy") {
             showHealthyResult(photo, 100);
+            countUp(healthyPercent, 100);
             goToScreen(scannedScreenH);
         } else {
             showDiseasedResult(photo, 100);
+            countUp(diseasePercent, 100);
             goToScreen(scannedScreenD);
         }
     }, SCAN_TIME);
@@ -1040,7 +1163,10 @@ function showHealthyResult(photo, percent) {
 }
 
 // The round button on the photo saves it to the device (same as DOWNLOAD IMAGE).
-resultDownloadBtnH.addEventListener("click", downloadPhoto);
+resultDownloadBtnH.addEventListener("click", () => {
+    popButton(resultDownloadBtnH);
+    downloadPhoto();
+});
 
 // SCAN ANOTHER opens the camera; its back arrow then goes to HomeScreen.
 scanAnotherBtnH.addEventListener("click", () => {
@@ -1060,7 +1186,10 @@ function showDiseasedResult(photo, percent) {
     sessionStorage.setItem("resultPercent", percent);
 }
 
-resultDownloadBtnD.addEventListener("click", downloadPhoto);
+resultDownloadBtnD.addEventListener("click", () => {
+    popButton(resultDownloadBtnD);
+    downloadPhoto();
+});
 
 // The scan is already saved in MyPiliLeaves, so back goes to HomeScreen.
 resultBackBtnD.addEventListener("click", () => goToScreen(homeScreen));
@@ -1282,7 +1411,8 @@ function makeLeafDetails(scan) {
 }
 
 // Fills MyPiliLeaves with a card for every saved leaf, newest at the top.
-async function showLeafList() {
+// revealCards makes the cards appear one after another (when the screen is opened).
+async function showLeafList(revealCards = false) {
     const savedScans = await getSavedScans();
 
     // Each leaf keeps its number, even after other leaves are deleted.
@@ -1304,10 +1434,21 @@ async function showLeafList() {
         const card = document.createElement("button");
         card.className = "leaf-card";
         card.type = "button";
+        // Lets deleteLeaf find this card again.
+        card.dataset.key = getLeafKey(scan);
         card.append(...makeLeafDetails(scan));
         card.addEventListener("click", () => openLeafPopup(scan));
         leafList.append(card);
     }
+
+    if (revealCards) {
+        revealChildren(leafList);
+    }
+}
+
+// A name that is different for every leaf (test leaves have no saved id).
+function getLeafKey(scan) {
+    return scan.isTest ? "test-" + scan.result : "saved-" + scan.id;
 }
 
 // Shows the popup with a bigger view of one leaf,
@@ -1369,8 +1510,22 @@ async function deleteLeaf(scan) {
     }
 
     closeLeafPopup();
+
+    // The card shrinks away first (see .leaf-card.removing in the CSS), then the list updates.
+    const card = leafList.querySelector('[data-key="' + getLeafKey(scan) + '"]');
+    if (card && isAnimationOn("smallTouches")) {
+        await wait(POPUP_CLOSE_TIME); // Lets the popup finish closing so the card can be seen.
+        card.style.height = card.offsetHeight + "px";
+        card.offsetHeight; // Makes the browser use this height as the starting point.
+        card.classList.add("removing");
+        await wait(LEAF_REMOVE_TIME);
+    }
+
     showLeafList();
 }
+
+// How long a deleted card takes to shrink away (same as in the CSS).
+const LEAF_REMOVE_TIME = 450;
 
 // Plays the closing animation, then hides the popup.
 function closeLeafPopup() {
