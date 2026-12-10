@@ -351,7 +351,7 @@ standard soil fertilization.</p>
     </main>
 
     <!-- ScannedScreenD: result shown when a disease is detected.
-         The disease details are placeholders until the real information is ready. -->
+         script.js fills in the disease's name, severity and symptoms (from js/diseases.js). -->
     <main id="scannedScreenD" class="screen result-screen diseased-screen" hidden>
         <div class="top-bar">
             <button id="resultBackBtnD" class="back-btn" type="button" aria-label="Back">
@@ -371,16 +371,14 @@ standard soil fertilization.</p>
 
         <!-- script.js puts the model's confidence (like "100%") in the first span -->
         <p class="result-title diseased-title">
-            <span id="diseasePercent">100%</span> <span id="diseaseName">[DISEASE]</span>
+            <span id="diseasePercent">100%</span> <span id="diseaseName"></span>
         </p>
 
         <p class="result-action-label severity-label" data-text="severityLevel">Severity Level:</p>
-        <p id="severityLevel" class="result-value">[level]</p>
+        <p id="severityLevel" class="result-value"></p>
 
         <p class="result-action-label symptoms-label" data-text="keySymptoms">Key Symptoms:</p>
-        <p id="keySymptoms" class="result-action key-symptoms">Lorem Ipsum is simply dummy
-text of the printing and
-typesetting industry.</p>
+        <p id="keySymptoms" class="result-action key-symptoms"></p>
 
         <!-- Red bar at the bottom: tapping anywhere on it opens the drawer -->
         <button id="learnMoreBtn" class="learn-more-bar" type="button">
@@ -389,7 +387,7 @@ typesetting industry.</p>
     </main>
 
     <!-- Disease drawer: slides up from the bottom of ScannedScreenD.
-         The texts are placeholders until the real disease information is ready. -->
+         script.js fills the empty parts with the detected disease's information. -->
     <div id="diseaseDrawer" class="drawer-overlay" hidden>
         <div class="drawer-panel">
             <button id="drawerCloseBtn" class="drawer-close" type="button">
@@ -399,26 +397,32 @@ typesetting industry.</p>
                 <span data-text="close">CLOSE</span>
             </button>
 
-            <p class="drawer-pill" data-text="whatHappened">WHAT HAPPENED?</p>
-
-            <!-- Only this part scrolls; the thin line on the right shows the scroll position -->
+            <!-- Everything below CLOSE scrolls; the thin line on the right shows the scroll position -->
             <div id="drawerScroll" class="drawer-scroll">
-                <p class="drawer-text">Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966, when designers at Letraset and James Mosley, the librarian at St Bride Printing Library in London, took a 1914 Cicero translation and scrambled it to make dummy text for Letraset's Body Type sheets.</p>
-                <ul class="drawer-list">
-                    <li>Lorem Ipsum simple dummy text.</li>
-                    <li>Lorem Ipsum simple dummy text.</li>
-                    <li>Lorem Ipsum simple dummy text.</li>
-                </ul>
-                <p class="drawer-text">It has survived not only many decades, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised thanks to these sheets and more recently with desktop publishing software like Aldus PageMaker and Microsoft Word including versions of Lorem Ipsum.</p>
+                <p class="drawer-pill" data-text="whatHappened">WHAT HAPPENED?</p>
+                <p id="drawerWhatHappened" class="drawer-text"></p>
+                <p class="drawer-text"><strong data-text="aboutResult">About this result:</strong> <span id="drawerAboutResult"></span></p>
 
                 <p class="drawer-pill" data-text="whatCanIDo">WHAT CAN I DO?</p>
+                <ul id="drawerWhatCanIDo" class="drawer-list"></ul>
+                <p class="drawer-text"><strong data-text="prevent">How to prevent it</strong> <span id="drawerPrevent"></span></p>
 
-                <p class="drawer-text">Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since 1966.</p>
-                <ul class="drawer-list">
-                    <li>Lorem Ipsum simple dummy text.</li>
-                    <li>Lorem Ipsum simple dummy text.</li>
-                    <li>Lorem Ipsum simple dummy text.</li>
-                </ul>
+                <p class="drawer-pill" data-text="somethingElse">COULD IT BE SOMETHING ELSE?</p>
+                <p id="drawerSomethingElse" class="drawer-text"></p>
+
+                <p class="drawer-pill" data-text="expertHelp">WHEN TO GET EXPERT HELP</p>
+                <p id="drawerExpertIntro" class="drawer-text list-intro"></p>
+                <ul id="drawerExpertPoints" class="drawer-list"></ul>
+                <p id="drawerExpertBring" class="drawer-text"></p>
+
+                <!-- Tapping SHOW SOURCES opens the box with the links; tapping it again closes it -->
+                <button id="sourcesBtn" class="drawer-pill sources-btn" type="button"
+                    aria-expanded="false" aria-controls="sourcesBox" data-text="showSources">SHOW SOURCES</button>
+                <div id="sourcesBox" class="sources-box">
+                    <div class="sources-inner">
+                        <ul id="sourcesList" class="sources-list"></ul>
+                    </div>
+                </div>
             </div>
 
             <div class="drawer-scrollbar" aria-hidden="true">
@@ -550,6 +554,41 @@ typesetting industry.</p>
         </div>
     </div>
 
+    <!-- ErrorCapturedScreen_1: the model saw a leaf that is not a Pili leaf.
+         Shown on CaptureScreen after ANALYZE; OKAY closes it. -->
+    <div id="notPiliLeafPopup" class="popup-overlay scan-error-overlay" hidden>
+        <div class="scan-error-card">
+            <div class="scan-error-heading">
+                <svg class="scan-error-icon" viewBox="0 0 30 30" aria-hidden="true">
+                    <circle cx="15" cy="15" r="13.5" fill="none" stroke="currentColor" stroke-width="3" />
+                    <line x1="15" y1="8" x2="15" y2="16.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="15" cy="21.5" r="1.8" fill="currentColor" />
+                </svg>
+                <p class="scan-error-title" data-text="notSuitableTitle">IMAGE IS NOT
+                    SUITABLE!</p>
+            </div>
+            <p class="scan-error-message" data-text="notSuitableMessage">Only Pili Leaf can be scanned!</p>
+        </div>
+        <button class="scan-error-ok" type="button" data-text="okay">OKAY</button>
+    </div>
+
+    <!-- ErrorCapturedScreen_2: the photo is not a leaf at all -->
+    <div id="notLeafPopup" class="popup-overlay scan-error-overlay" hidden>
+        <div class="scan-error-card scan-error-card-wide">
+            <div class="scan-error-heading">
+                <svg class="scan-error-icon" viewBox="0 0 30 30" aria-hidden="true">
+                    <circle cx="15" cy="15" r="13.5" fill="none" stroke="currentColor" stroke-width="3" />
+                    <line x1="15" y1="8" x2="15" y2="16.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="15" cy="21.5" r="1.8" fill="currentColor" />
+                </svg>
+                <p class="scan-error-title" data-text="invalidTitle">IMAGE IS
+                    INVALID</p>
+            </div>
+            <p class="scan-error-message" data-text="invalidMessage">The image is not a leaf nor a plant!</p>
+        </div>
+        <button class="scan-error-ok" type="button" data-text="okay">OKAY</button>
+    </div>
+
     <!-- Install prompt: asks once per visit on HomeScreen -->
     <div id="installPromptPopup" class="popup-overlay prompt-overlay" hidden>
         <div class="prompt-card">
@@ -562,6 +601,12 @@ typesetting industry.</p>
         </div>
     </div>
 
+    <!-- AI model libraries (saved locally so scanning works offline) -->
+    <script src="js/lib/tf.min.js"></script>
+    <script src="js/lib/teachablemachine-image.min.js"></script>
+
+    <!-- Disease information, then the app itself -->
+    <script src="js/diseases.js"></script>
     <script src="js/script.js"></script>
 </body>
 </html>

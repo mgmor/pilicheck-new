@@ -27,6 +27,7 @@ const captureBackBtn = document.getElementById("captureBackBtn");
 const helpBtn = document.getElementById("helpBtn");
 const takePhotoBtn = document.getElementById("takePhotoBtn");
 const pickPhotoBtn = document.getElementById("pickPhotoBtn");
+const takePhotoText = takePhotoBtn.querySelector("span");
 const scanBackBtn = document.getElementById("scanBackBtn");
 const analyzeBtn = document.getElementById("analyzeBtn");
 const downloadBtn = document.getElementById("downloadBtn");
@@ -43,6 +44,20 @@ const resultBackBtnD = document.getElementById("resultBackBtnD");
 const resultPhotoD = document.getElementById("resultPhotoD");
 const resultDownloadBtnD = document.getElementById("resultDownloadBtnD");
 const diseasePercent = document.getElementById("diseasePercent");
+const diseaseName = document.getElementById("diseaseName");
+const severityText = document.getElementById("severityLevel");
+const keySymptoms = document.getElementById("keySymptoms");
+const drawerWhatHappened = document.getElementById("drawerWhatHappened");
+const drawerAboutResult = document.getElementById("drawerAboutResult");
+const drawerWhatCanIDo = document.getElementById("drawerWhatCanIDo");
+const drawerPrevent = document.getElementById("drawerPrevent");
+const drawerSomethingElse = document.getElementById("drawerSomethingElse");
+const drawerExpertIntro = document.getElementById("drawerExpertIntro");
+const drawerExpertPoints = document.getElementById("drawerExpertPoints");
+const drawerExpertBring = document.getElementById("drawerExpertBring");
+const sourcesBtn = document.getElementById("sourcesBtn");
+const sourcesBox = document.getElementById("sourcesBox");
+const sourcesList = document.getElementById("sourcesList");
 const learnMoreBtn = document.getElementById("learnMoreBtn");
 const diseaseDrawer = document.getElementById("diseaseDrawer");
 const drawerCloseBtn = document.getElementById("drawerCloseBtn");
@@ -166,10 +181,20 @@ const translations = {
         close: "CLOSE",
         whatHappened: "WHAT HAPPENED?",
         whatCanIDo: "WHAT CAN I DO?",
+        aboutResult: "About this result:",
+        prevent: "How to prevent it",
+        somethingElse: "COULD IT BE SOMETHING ELSE?",
+        expertHelp: "WHEN TO GET EXPERT HELP",
+        showSources: "SHOW SOURCES",
         downloadImage: "DOWNLOAD IMAGE",
         noCamera: "No camera was found on this device. You can still upload photos.",
         attachCamera: "Attach a camera first then click \"OKAY\" below and click \"CAPTURE\" button again.",
         okay: "OKAY",
+        retake: "RETAKE",
+        notSuitableTitle: "IMAGE IS NOT\nSUITABLE!",
+        notSuitableMessage: "Only Pili Leaf\ncan be scanned!",
+        invalidTitle: "IMAGE IS\nINVALID",
+        invalidMessage: "The image is not a\nleaf nor a plant!",
         cameraNotSupported: "This browser can't use the camera. Please open PiliCheck in Chrome (Android) or Safari (iPhone)."
     },
     fil: {
@@ -239,17 +264,28 @@ const translations = {
         recommendedAction: "Inirerekomendang Gawin:",
         healthyAction: "Ipagpatuloy ang regular na\npagdidilig, pagpapaaraw, at\nkaraniwang pag-aabono ng lupa.",
         scanAnother: "MAG-SCAN MULI",
-        // ScannedScreenD: still in English until the Filipino text is provided.
-        severityLevel: "Severity Level:",
-        keySymptoms: "Key Symptoms:",
+        // ScannedScreenD (from PiliCheck_Disease_Content.md).
+        // LEARN MORE, CLOSE and SHOW SOURCES stay in English until their Filipino text is provided.
+        severityLevel: "Antas ng Sakit:",
+        keySymptoms: "Pangunahing Sintomas:",
         learnMore: "LEARN MORE",
         close: "CLOSE",
-        whatHappened: "WHAT HAPPENED?",
-        whatCanIDo: "WHAT CAN I DO?",
+        whatHappened: "ANO ANG NANGYARI?",
+        whatCanIDo: "ANO ANG MAGAGAWA KO?",
+        aboutResult: "Tungkol sa resultang ito:",
+        prevent: "Paano ito maiiwasan?",
+        somethingElse: "MAAARI KAYANG IBANG SAKIT ITO?",
+        expertHelp: "KAILAN HIHINGI NG TULONG SA EKSPERTO?",
+        showSources: "SHOW SOURCES",
         downloadImage: "I-DOWNLOAD",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
         attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
         okay: "SIGE",
+        retake: "KUHANAN ULIT",
+        notSuitableTitle: "HINDI ANGKOP\nANG LARAWAN!",
+        notSuitableMessage: "Dahon ng Pili lang ang maaaring i-scan!",
+        invalidTitle: "HINDI WASTO\nANG LARAWAN",
+        invalidMessage: "Ang larawan ay hindi dahon o halaman!",
         cameraNotSupported: "Hindi magamit ng browser na ito ang camera. Buksan ang PiliCheck sa Chrome (Android) o Safari (iPhone)."
     }
 };
@@ -451,6 +487,11 @@ function applyLanguage(language) {
         button.hidden = button.dataset.language === language;
     });
 
+    // The disease result's texts come from js/diseases.js, so they are changed separately.
+    if (shownDisease) {
+        showDiseaseTexts();
+    }
+
     // Remember the language for the next visit.
     localStorage.setItem("language", language);
 }
@@ -503,6 +544,11 @@ function showScreen(screen) {
         startCamera();
     } else {
         stopCamera();
+    }
+
+    // The AI model starts loading when a photo is shown, so ANALYZE is quicker.
+    if (screen === scanScreen) {
+        loadModel().catch((error) => console.warn("The AI model could not be loaded yet:", error));
     }
 
     // The loading animation and timer only run while ScanningScreen is shown.
@@ -682,6 +728,7 @@ startBtn.addEventListener("click", () => {
 
 // Back from CaptureScreen: to the tips if it was opened from them, otherwise HomeScreen.
 captureBackBtn.addEventListener("click", () => {
+    setRetake(false);
     if (captureFromTips) {
         goToTips(snapTipsScreen2, "capture", "capture");
     } else {
@@ -1020,6 +1067,9 @@ photoInput.addEventListener("change", async () => {
 // DOWNLOAD IMAGE only shows for camera photos; picked photos are already on the device.
 function showPhoto(photo, source) {
     scanPhoto.src = photo;
+
+    // A new photo was taken or picked, so CaptureScreen's button says CAPTURE again.
+    setRetake(false);
     photoSource = source;
 
     const canDownload = source === "camera";
@@ -1083,15 +1133,18 @@ async function downloadPhoto() {
 // SCANNINGSCREEN
 // ------------------------------
 
-// For now there is no AI model yet, so the loading screen is shown for
-// 2 seconds. Later this will last as long as the model takes to analyze.
-const SCAN_TIME = 2000;
+// The loading screen stays at least this long (in milliseconds),
+// so it doesn't just flash when the AI model answers very quickly.
+const MIN_SCAN_TIME = 1000;
 
 // How fast the dots after "ANALYZING" change (in milliseconds).
 const DOT_TIME = 550;
 
-let scanTimer = null;
 let dotTimer = null;
+
+// Counts the analyses. A result is only used if nothing newer started
+// (and the user didn't cancel) while the model was still working.
+let scanNumber = 0;
 
 // Shows 0, 1, 2 or 3 dots after "ANALYZING".
 function showDots(count) {
@@ -1100,9 +1153,10 @@ function showDots(count) {
     });
 }
 
-// Starts the dots animation and the timer that ends the loading.
-function startScanning() {
+// Starts the dots animation and lets the AI model analyze the photo.
+async function startScanning() {
     stopScanning();
+    const thisScan = scanNumber;
 
     // Goes 0 → 1 → 2 → 3 dots, then back to 0.
     let dotCount = 0;
@@ -1112,54 +1166,241 @@ function startScanning() {
         showDots(dotCount);
     }, DOT_TIME);
 
-    // After the loading time, show the result.
-    // The scan is saved to MyPiliLeaves only when the analyzing finishes (not when cancelled).
-    scanTimer = setTimeout(() => {
-        const photo = sessionStorage.getItem("photo");
-        saveScan(photo);
+    const photo = sessionStorage.getItem("photo");
+    try {
+        // Waits for the model's answer and for the minimum loading time.
+        const [result] = await Promise.all([analyzePhoto(photo), wait(MIN_SCAN_TIME)]);
 
-        // TEMPORARY: there is no AI model yet, so the scans take turns
-        // showing the healthy and the diseased result with the design's "100%".
-        // Replace this with the model's real result and confidence once the model is added.
-        if (getTestResult() === "healthy") {
-            showHealthyResult(photo, 100);
-            countUp(healthyPercent, 100);
-            goToScreen(scannedScreenH);
-        } else {
-            showDiseasedResult(photo, 100);
-            countUp(diseasePercent, 100);
-            goToScreen(scannedScreenD);
-        }
-    }, SCAN_TIME);
+        // Cancelled (or left the screen) while the model was working: ignore the result.
+        if (thisScan !== scanNumber) return;
+        showScanResult(photo, result);
+    } catch (error) {
+        // For example, the model files could not be loaded. Go back to the photo.
+        console.error("The photo could not be analyzed:", error);
+        if (thisScan === scanNumber) goToScreen(scanScreen);
+    }
 }
 
-// TEMPORARY (until the model is added): gives "healthy" and "diseased" in turns.
-// The last one is remembered on the device, so the turns continue after closing the app.
-function getTestResult() {
-    const result = localStorage.getItem("lastTestResult") === "healthy" ? "diseased" : "healthy";
-    localStorage.setItem("lastTestResult", result);
-    return result;
-}
-
-// Stops the dots and the timer (when leaving ScanningScreen).
+// Stops the dots, and makes an analysis that is still running be ignored.
 function stopScanning() {
     clearInterval(dotTimer);
-    clearTimeout(scanTimer);
+    scanNumber++;
 }
 
 // "Cancel" stops the analyzing and goes back to ScanScreen, where the photo is still shown.
 cancelScanBtn.addEventListener("click", () => goToScreen(scanScreen));
 
 // ------------------------------
+// AI MODEL (made with Teachable Machine)
+// ------------------------------
+
+// The model files exported from Teachable Machine.
+const MODEL_URL = "model/model.json";
+const METADATA_URL = "model/metadata.json";
+
+// The model's class for healthy leaves (written exactly as in model/metadata.json).
+// The disease classes are the names used in DISEASE_INFO (js/diseases.js).
+const HEALTHY_CLASS = "Healthy";
+
+// The two "wrong photo" classes (also written exactly as in model/metadata.json).
+const NOT_PILI_LEAF_CLASS = "Not Pili Lea...";
+const NOT_LEAF_CLASS = "Not a Leaf";
+
+// The model is only loaded once; later scans reuse it.
+let modelLoading = null;
+
+// Loads the AI model (the first time only).
+function loadModel() {
+    if (!modelLoading) {
+        modelLoading = tmImage.load(MODEL_URL, METADATA_URL).catch((error) => {
+            modelLoading = null; // Lets the next scan try loading again.
+            throw error;
+        });
+    }
+    return modelLoading;
+}
+
+// Turns the photo (a data URL) into an image that the model can read.
+function loadImage(source) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("The photo could not be opened."));
+        image.src = source;
+    });
+}
+
+// Asks the model what the photo shows. Gives back the most likely class,
+// how sure the model is, and (for diseases) the severity from the photo's colors.
+async function analyzePhoto(photo) {
+    const model = await loadModel();
+    const image = await loadImage(photo);
+    const predictions = await model.predict(image);
+
+    // The class with the highest probability is the answer.
+    const best = predictions.reduce((top, prediction) =>
+        prediction.probability > top.probability ? prediction : top);
+
+    return {
+        label: best.className,
+        confidence: best.probability,
+        percent: Math.round(best.probability * 100),
+        severity: DISEASE_INFO[best.className] ? measureSeverity(image) : null
+    };
+}
+
+// ------------------------------
+// SEVERITY (measured from the photo's colors, not by the AI model)
+// ------------------------------
+
+// Starting numbers from PiliCheck_Disease_Content.md. They still need tuning on real photos.
+const SEVERITY_SETTINGS = {
+    sampleSize: 200,       // The photo is shrunk to 200x200 pixels before counting (faster).
+    minSaturation: 0.20,   // Grayer pixels (white, gray, black) count as background.
+    minBrightness: 0.20,   // Darker pixels count as background.
+    healthyHueFrom: 60,    // Green colors (hue, in degrees on the color wheel)
+    healthyHueTo: 170,     //   count as healthy leaf.
+    backgroundHueTo: 330,  // Blue to pink colors (from 170 to 330, like the sky) count as background.
+    moderateFrom: 10,      // 10% to 25% of the leaf diseased = Moderate
+    severeFrom: 25         // more than 25% = Severe (less than 10% = Mild)
+};
+
+// Converts a red, green, blue color (0-255) into hue (0-360), saturation and brightness (0-1).
+function rgbToHsv(red, green, blue) {
+    const r = red / 255, g = green / 255, b = blue / 255;
+    const max = Math.max(r, g, b);
+    const range = max - Math.min(r, g, b);
+
+    let hue = 0;
+    if (range > 0) {
+        if (max === r) hue = ((g - b) / range) % 6;
+        else if (max === g) hue = (b - r) / range + 2;
+        else hue = (r - g) / range + 4;
+        hue = (hue * 60 + 360) % 360;
+    }
+    return [hue, max === 0 ? 0 : range / max, max];
+}
+
+// Measures how much of the leaf is not green.
+// Gives the level ("mild", "moderate" or "severe") and the diseased percent.
+function measureSeverity(image) {
+    const settings = SEVERITY_SETTINGS;
+
+    // Uses the same middle square of the photo that the model looks at.
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = settings.sampleSize;
+    canvas.height = settings.sampleSize;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.drawImage(image,
+        (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side,
+        0, 0, settings.sampleSize, settings.sampleSize);
+    const pixels = context.getImageData(0, 0, settings.sampleSize, settings.sampleSize).data;
+
+    // Counts the leaf pixels, and the leaf pixels that are not green.
+    let leafPixels = 0;
+    let diseasedPixels = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+        const [hue, saturation, brightness] = rgbToHsv(pixels[i], pixels[i + 1], pixels[i + 2]);
+
+        const isGrayOrDark = saturation < settings.minSaturation || brightness < settings.minBrightness;
+        const isBackgroundColor = hue > settings.healthyHueTo && hue < settings.backgroundHueTo;
+        if (isGrayOrDark || isBackgroundColor) continue;
+
+        leafPixels++;
+        const isGreen = hue >= settings.healthyHueFrom && hue <= settings.healthyHueTo;
+        if (!isGreen) diseasedPixels++;
+    }
+
+    const percent = leafPixels > 0 ? (diseasedPixels / leafPixels) * 100 : 0;
+
+    // A detected disease with almost no visible spots still counts as Mild.
+    let level = "mild";
+    if (percent > settings.severeFrom) level = "severe";
+    else if (percent >= settings.moderateFrom) level = "moderate";
+
+    return { level: level, percent: Math.round(percent) };
+}
+
+// ------------------------------
+// SHOWING THE RESULT
+// ------------------------------
+
+// The disease result on ScannedScreenD (kept so its texts can change language).
+let shownDisease = null;
+
+// Opens the right screen for the model's answer, and saves real leaf results.
+function showScanResult(photo, result) {
+    // Remembered for this visit, so a refresh shows the same result.
+    sessionStorage.setItem("scanResult", JSON.stringify(result));
+
+    // Not a Pili leaf, or not a leaf at all: back to CaptureScreen with an error popup (not saved).
+    if (result.label === NOT_PILI_LEAF_CLASS) {
+        showScanError(notPiliLeafPopup);
+        return;
+    }
+    if (result.label === NOT_LEAF_CLASS) {
+        showScanError(notLeafPopup);
+        return;
+    }
+
+    saveScan(photo, result.label);
+
+    if (result.label === HEALTHY_CLASS) {
+        showHealthyResult(photo, result);
+        countUp(healthyPercent, result.percent);
+        goToScreen(scannedScreenH);
+    } else {
+        showDiseasedResult(photo, result);
+        countUp(diseasePercent, result.percent);
+        goToScreen(scannedScreenD);
+    }
+}
+
+// ------------------------------
+// ERRORCAPTUREDSCREEN (wrong photo popups)
+// ------------------------------
+
+const notPiliLeafPopup = document.getElementById("notPiliLeafPopup");
+const notLeafPopup = document.getElementById("notLeafPopup");
+
+// Fades to CaptureScreen with the error popup already showing (no opening animation),
+// and CAPTURE becomes RETAKE.
+function showScanError(popup) {
+    sessionStorage.removeItem("scanResult");
+    setRetake(true);
+
+    // The popup is opened while the screen is faded out, so it fades in together with it.
+    fadeAndChange(() => {
+        enterScreen(captureScreen);
+        popup.classList.add("no-intro");
+        showPopup(popup);
+    }, FADE_TIME, takeSlide());
+}
+
+// OKAY closes the popup with the normal closing animation.
+document.querySelectorAll(".scan-error-ok").forEach((okButton) => {
+    okButton.addEventListener("click", () => {
+        const popup = okButton.closest(".popup-overlay");
+        popup.classList.remove("no-intro");
+        hidePopup(popup);
+    });
+});
+
+// Switches the CaptureScreen button between CAPTURE and RETAKE.
+function setRetake(isRetake) {
+    takePhotoText.dataset.text = isRetake ? "retake" : "capture";
+    takePhotoText.textContent = getTranslation(document.documentElement.lang, takePhotoText.dataset.text);
+}
+
+// ------------------------------
 // SCANNEDSCREENH (healthy result)
 // ------------------------------
 
-// Puts the analyzed photo and the confidence (0-100) on ScannedScreenH.
-// The confidence is remembered for this visit, so a refresh keeps it.
-function showHealthyResult(photo, percent) {
+// Puts the analyzed photo and the model's confidence on ScannedScreenH.
+function showHealthyResult(photo, result) {
     resultPhotoH.src = photo;
-    healthyPercent.textContent = percent + "%";
-    sessionStorage.setItem("resultPercent", percent);
+    healthyPercent.textContent = result.percent + "%";
 }
 
 // The round button on the photo saves it to the device (same as DOWNLOAD IMAGE).
@@ -1178,12 +1419,56 @@ scanAnotherBtnH.addEventListener("click", () => {
 // SCANNEDSCREEND (disease detected)
 // ------------------------------
 
-// Puts the analyzed photo and the confidence (0-100) on ScannedScreenD.
-// The disease name, severity and texts are placeholders for now.
-function showDiseasedResult(photo, percent) {
+// Puts the photo, the confidence and the disease's information on ScannedScreenD.
+function showDiseasedResult(photo, result) {
     resultPhotoD.src = photo;
-    diseasePercent.textContent = percent + "%";
-    sessionStorage.setItem("resultPercent", percent);
+    diseasePercent.textContent = result.percent + "%";
+    shownDisease = result;
+    showDiseaseTexts();
+}
+
+// Fills ScannedScreenD and its drawer with the shown disease's texts
+// in the current language (also called after a language change).
+function showDiseaseTexts() {
+    const language = document.documentElement.lang;
+    const info = DISEASE_INFO[shownDisease.label][language];
+    const shared = SHARED_DISEASE_TEXT[language];
+
+    // Disease names stay in English in both languages.
+    diseaseName.textContent = shownDisease.label.toUpperCase();
+    severityText.textContent = SEVERITY_NAMES[language][shownDisease.severity.level];
+    keySymptoms.textContent = info.symptoms;
+
+    // The drawer's sections.
+    drawerWhatHappened.textContent = info.whatHappened;
+    drawerAboutResult.textContent = shared.aboutResult;
+    fillList(drawerWhatCanIDo, info.whatCanIDo);
+    drawerPrevent.textContent = info.prevent;
+    drawerSomethingElse.textContent = info.somethingElse;
+    drawerExpertIntro.textContent = shared.expertIntro;
+    fillList(drawerExpertPoints, shared.expertPoints);
+    drawerExpertBring.textContent = shared.expertBring;
+
+    // The source links (the same in both languages); they open in a new tab.
+    sourcesList.replaceChildren(...DISEASE_INFO[shownDisease.label].sources.map((source) => {
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.textContent = source.title;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const item = document.createElement("li");
+        item.append(link);
+        return item;
+    }));
+}
+
+// Replaces a list's items with the given texts (one bullet point each).
+function fillList(list, texts) {
+    list.replaceChildren(...texts.map((text) => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        return item;
+    }));
 }
 
 resultDownloadBtnD.addEventListener("click", () => {
@@ -1200,10 +1485,32 @@ resultBackBtnD.addEventListener("click", () => goToScreen(homeScreen));
 
 // Opens the drawer at the top of its text.
 function openDrawer() {
+    setSourcesOpen(false);
     showPopup(diseaseDrawer);
     drawerScroll.scrollTop = 0;
     updateDrawerScrollbar();
 }
+
+// Opens or closes the box with the source links under SHOW SOURCES.
+function setSourcesOpen(open) {
+    sourcesBox.classList.toggle("open", open);
+    sourcesBtn.setAttribute("aria-expanded", open);
+}
+
+// SHOW SOURCES: the first tap opens the links, the next tap closes them.
+sourcesBtn.addEventListener("click", () => {
+    setSourcesOpen(!sourcesBox.classList.contains("open"));
+});
+
+// When the box has finished opening or closing, the scroll line is updated,
+// and an opened box is scrolled into view.
+sourcesBox.addEventListener("transitionend", (event) => {
+    if (event.propertyName !== "grid-template-rows") return;
+    updateDrawerScrollbar();
+    if (sourcesBox.classList.contains("open")) {
+        drawerScroll.scrollTo({ top: drawerScroll.scrollHeight, behavior: "smooth" });
+    }
+});
 
 // Moves and sizes the thin scroll line to match how far the text is scrolled.
 // (Phones hide or ignore styled scrollbars, so the design's line is drawn by hand.)
@@ -1250,15 +1557,15 @@ function openHistory() {
     });
 }
 
-// Saves one scan: the photo, when it was scanned, and the result.
-// There is no AI model yet, so the result is empty (null) for now.
-async function saveScan(photo) {
+// Saves one scan: the photo, when it was scanned, and the result
+// (the model's class name, like "Healthy" or "Leaf Spot").
+async function saveScan(photo, result) {
     if (!photo) return;
 
     try {
         const database = await openHistory();
         const transaction = database.transaction(HISTORY_STORE, "readwrite");
-        transaction.objectStore(HISTORY_STORE).add({ photo: photo, date: Date.now(), result: null });
+        transaction.objectStore(HISTORY_STORE).add({ photo: photo, date: Date.now(), result: result });
         askToKeepScans();
     } catch (error) {
         console.warn("The scan could not be saved:", error);
@@ -1312,11 +1619,11 @@ async function deleteScan(id) {
 // MYPILILEAVES
 // ------------------------------
 
-// TEST CARDS (temporary, remove when the AI model is added):
+// TEST CARDS (temporary; switched off now that the AI model gives real results):
 // "both" shows a healthy and a diseased test card as the oldest leaves,
 // "healthy" or "diseased" shows only that one,
 // "none" hides them (to see the "No scanned Pili leaf yet..." message).
-const TEST_CARDS = "both";
+const TEST_CARDS = "none";
 
 // How many test cards are switched on. Saved scans are numbered after them.
 const TEST_CARD_COUNT = { both: 2, healthy: 1, diseased: 1, none: 0 }[TEST_CARDS];
@@ -1709,16 +2016,16 @@ if (savedScreen === scanScreen) {
     }
 }
 
-// The result screens also need their photo (and their percent) back.
+// The result screens also need their photo and the model's answer back.
 if (savedScreen === scannedScreenH || savedScreen === scannedScreenD) {
     const savedPhoto = sessionStorage.getItem("photo");
-    const savedPercent = sessionStorage.getItem("resultPercent") || 100;
-    if (savedPhoto) {
+    const savedResult = JSON.parse(sessionStorage.getItem("scanResult") || "null");
+    if (savedPhoto && savedResult) {
         showPhoto(savedPhoto, photoSource);
         if (savedScreen === scannedScreenH) {
-            showHealthyResult(savedPhoto, savedPercent);
+            showHealthyResult(savedPhoto, savedResult);
         } else {
-            showDiseasedResult(savedPhoto, savedPercent);
+            showDiseasedResult(savedPhoto, savedResult);
         }
     } else {
         savedScreen = homeScreen;
