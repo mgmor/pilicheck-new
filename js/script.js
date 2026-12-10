@@ -494,6 +494,9 @@ function applyLanguage(language) {
 
     // Remember the language for the next visit.
     localStorage.setItem("language", language);
+
+    // Longer or shorter texts can change whether the screen fits.
+    fitScreenHeight(currentScreen);
 }
 
 // ------------------------------
@@ -547,8 +550,12 @@ function showScreen(screen) {
     }
 
     // The AI model starts loading when a photo is shown, so ANALYZE is quicker.
+    // It waits until ScanScreen is fully shown, because loading briefly freezes the page.
     if (screen === scanScreen) {
-        loadModel().catch((error) => console.warn("The AI model could not be loaded yet:", error));
+        waitUntilShown().then(() => {
+            if (currentScreen !== scanScreen) return;
+            loadModel().catch((error) => console.warn("The AI model could not be loaded yet:", error));
+        });
     }
 
     // The loading animation and timer only run while ScanningScreen is shown.
@@ -572,9 +579,56 @@ function showScreen(screen) {
     currentScreen.hidden = true;
     screen.hidden = false;
     currentScreen = screen;
+    fitScreenHeight(screen);
     window.scrollTo(0, 0);
     sessionStorage.setItem("currentScreen", screen.id);
 }
+
+// Waits until the screen that is fading in is fully shown and drawn
+// (the fade time, then two drawn frames). Heavy work started after this
+// can no longer leave the screen blank.
+async function waitUntilShown() {
+    await wait(FADE_TIME);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+// ------------------------------
+// FITTING SCREENS TO SHORT PHONES
+// ------------------------------
+
+// If a screen is taller than the visible area (for example inside a phone browser
+// with its address bar), the empty gaps between its parts (--g in the CSS) are made
+// smaller, just enough for everything to fit without scrolling.
+// MyPiliLeaves is left alone because its list is meant to scroll.
+function fitScreenHeight(screen) {
+    if (!screen || screen === myLeavesScreen) return;
+
+    // Measures the screen with full gaps, and with no gaps at all.
+    // ("measuring" lets the screen be only as tall as its parts.)
+    document.documentElement.classList.add("measuring");
+    screen.style.removeProperty("--g");
+    const heightWithGaps = screen.offsetHeight;
+    const visibleHeight = window.innerHeight;
+
+    if (heightWithGaps > visibleHeight) {
+        screen.style.setProperty("--g", "0px");
+        const heightWithoutGaps = screen.offsetHeight;
+        const gapsHeight = heightWithGaps - heightWithoutGaps;
+
+        // How much of each gap can stay (between 0 = no gaps and 1 = full gaps).
+        const gapShare = gapsHeight > 0
+            ? Math.min(1, Math.max(0, (visibleHeight - heightWithoutGaps) / gapsHeight))
+            : 1;
+        screen.style.setProperty("--g", "calc(var(--u) * " + gapShare.toFixed(4) + ")");
+    }
+
+    document.documentElement.classList.remove("measuring");
+}
+
+// Checks again when the visible area changes (like the address bar hiding or
+// the phone turning) and once the fonts have loaded (they change text heights).
+window.addEventListener("resize", () => fitScreenHeight(currentScreen));
+document.fonts.ready.then(() => fitScreenHeight(currentScreen));
 
 // Gives the slide direction for this screen change and resets it to "forward".
 function takeSlide() {
@@ -1044,18 +1098,24 @@ function loadPickedPhoto(file) {
 }
 
 // A photo was picked: show it on ScanScreen.
+// True while a picked photo is still being prepared (extra picks are ignored).
+let isPreparingPhoto = false;
+
 photoInput.addEventListener("change", async () => {
     const file = photoInput.files[0];
 
     // Only pictures can be used (the picker may still allow other files).
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file || !file.type.startsWith("image/") || isPreparingPhoto) return;
 
+    isPreparingPhoto = true;
     try {
         const photo = await loadPickedPhoto(file);
         showPhoto(photo, pickerSource);
         goToScreen(scanScreen);
     } catch (error) {
         console.error(error);
+    } finally {
+        isPreparingPhoto = false;
     }
 });
 
@@ -1168,6 +1228,11 @@ async function startScanning() {
 
     const photo = sessionStorage.getItem("photo");
     try {
+        // The model only starts once the loading screen is fully shown,
+        // so the screen is never left blank while the model works.
+        await waitUntilShown();
+        if (thisScan !== scanNumber) return;
+
         // Waits for the model's answer and for the minimum loading time.
         const [result] = await Promise.all([analyzePhoto(photo), wait(MIN_SCAN_TIME)]);
 
@@ -1212,13 +1277,30 @@ let modelLoading = null;
 // Loads the AI model (the first time only).
 function loadModel() {
     if (!modelLoading) {
-        modelLoading = tmImage.load(MODEL_URL, METADATA_URL).catch((error) => {
-            modelLoading = null; // Lets the next scan try loading again.
-            throw error;
-        });
+        modelLoading = tmImage.load(MODEL_URL, METADATA_URL)
+            .then(warmUpModel)
+            .catch((error) => {
+                modelLoading = null; // Lets the next scan try loading again.
+                throw error;
+            });
     }
     return modelLoading;
 }
+
+// The model's very first answer is much slower (the phone prepares it first),
+// so it answers one blank picture right after loading.
+// That way the user's first real scan is quick too.
+async function warmUpModel(model) {
+    const blankImage = document.createElement("canvas");
+    blankImage.width = 224;
+    blankImage.height = 224;
+    await model.predict(blankImage);
+    return model;
+}
+
+// Only one photo is analyzed at a time. If scans are started quickly one after
+// another, each one waits for the one before it instead of all running at once.
+let lastAnalysis = Promise.resolve();
 
 // Turns the photo (a data URL) into an image that the model can read.
 function loadImage(source) {
@@ -1232,7 +1314,14 @@ function loadImage(source) {
 
 // Asks the model what the photo shows. Gives back the most likely class,
 // how sure the model is, and (for diseases) the severity from the photo's colors.
-async function analyzePhoto(photo) {
+function analyzePhoto(photo) {
+    const analysis = lastAnalysis.then(() => runAnalysis(photo));
+    lastAnalysis = analysis.catch(() => {}); // A failed scan doesn't block the next ones.
+    return analysis;
+}
+
+// Does the actual analysis for analyzePhoto.
+async function runAnalysis(photo) {
     const model = await loadModel();
     const image = await loadImage(photo);
     const predictions = await model.predict(image);
@@ -1751,7 +1840,27 @@ async function showLeafList(revealCards = false) {
     if (revealCards) {
         revealChildren(leafList);
     }
+    updateLeafListFade();
 }
+
+// ------------------------------
+// MYPILILEAVES BOTTOM FADE
+// ------------------------------
+
+const leafListFade = document.querySelector(".leaf-list-fade");
+
+// The bottom fade slowly disappears during the last part of scrolling
+// (as long as the fade is tall), so at the very end the last card isn't covered.
+function updateLeafListFade() {
+    if (currentScreen !== myLeavesScreen) return;
+
+    const spaceLeftBelow = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+    const fadeOpacity = Math.min(1, Math.max(0, spaceLeftBelow / leafListFade.offsetHeight));
+    leafListFade.style.setProperty("--fade-opacity", fadeOpacity);
+}
+
+window.addEventListener("scroll", updateLeafListFade, { passive: true });
+window.addEventListener("resize", updateLeafListFade);
 
 // A name that is different for every leaf (test leaves have no saved id).
 function getLeafKey(scan) {

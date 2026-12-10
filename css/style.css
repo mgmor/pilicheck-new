@@ -39,11 +39,19 @@
     font-display: swap;
 }
 
-/* "100% HEALTHY" and "100% [DISEASE]" titles */
+/* Outfit ExtraBold (not used right now; the titles use Outfit Black below) */
 @font-face {
     font-family: "Outfit";
     src: url("../fonts/Outfit-ExtraBold.ttf") format("truetype");
     font-weight: 800;
+    font-display: swap;
+}
+
+/* "100% HEALTHY" and "100% [DISEASE]" titles (Outfit Black) */
+@font-face {
+    font-family: "Outfit";
+    src: url("../fonts/Outfit-Black.ttf") format("truetype");
+    font-weight: 900;
     font-display: swap;
 }
 
@@ -83,6 +91,34 @@
     }
 }
 
+/* Phones held upright: the design fills the width. If the screen is shorter than
+   the design (like inside a browser with its address bar), things shrink only
+   halfway toward fitting the height, and never below 90% of the full size.
+   The empty gaps between parts shrink to make up the rest (see --g below). */
+@media (max-width: 500px) and (orientation: portrait) {
+    :root {
+        --u: min(100vw / 390, max(0.9 * 100vw / 390, (100vw / 390 + 100vh / 844) / 2));
+    }
+
+    @supports (height: 100dvh) {
+        :root {
+            --u: min(100vw / 390, max(0.9 * 100vw / 390, (100vw / 390 + 100dvh / 844) / 2));
+        }
+    }
+}
+
+/* --g is used for the empty vertical gaps between a screen's parts.
+   It is the same as --u, unless a screen doesn't fit the height:
+   then script.js makes --g smaller for that screen so it fits without scrolling. */
+:root {
+    --g: var(--u);
+}
+
+/* While script.js measures a screen, screens only take the height they need */
+html.measuring .screen {
+    min-height: 0 !important;
+}
+
 /* ------------------------------
    PAGE BASICS
    ------------------------------ */
@@ -98,11 +134,35 @@
     display: none !important;
 }
 
+/* The page scrollbar (only needed on MyPiliLeaves): thin and dark green */
+html {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3F6212 transparent;
+}
+
+/* Same scrollbar for Safari and older Chrome */
+html::-webkit-scrollbar {
+    width: 6px;
+}
+
+html::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background-color: #3F6212;
+}
+
+/* "clip" cuts off anything that pokes out of the page while a screen slides
+   in or out, so a scrollbar doesn't flash during screen changes */
 body {
     background-color: #EAFFD3;
     min-height: 100vh;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow: clip;
 }
 
 /* Every screen fills the whole viewport */
@@ -249,7 +309,7 @@ body {
    The uneven padding matches the design's position. */
 #homeScreen {
     justify-content: center;
-    padding: calc(24 * var(--u)) 0 calc(40 * var(--u));
+    padding: calc(24 * var(--g)) 0 calc(40 * var(--g));
 }
 
 /* Rimu sits slightly left of center, like in the design.
@@ -271,13 +331,13 @@ body {
     min-width: calc(196 * var(--u));
     height: calc(60 * var(--u));
     padding: 0 calc(24 * var(--u)) 0 calc(25 * var(--u));
-    margin-top: calc(62 * var(--u));
+    margin-top: calc(62 * var(--g));
     gap: calc(15 * var(--u));
     box-shadow: 0 0 calc(14 * var(--u)) calc(3 * var(--u)) rgba(100, 141, 249, 0.5);
 }
 
 .or-text {
-    margin: calc(18 * var(--u)) 0;
+    margin: calc(18 * var(--g)) 0;
     font-family: "Roboto Mono", monospace;
     font-weight: 700;
     font-size: calc(20 * var(--u));
@@ -301,7 +361,7 @@ body {
 .divider {
     width: calc(250 * var(--u));
     height: calc(2 * var(--u));
-    margin-top: calc(59 * var(--u));
+    margin-top: calc(59 * var(--g));
     border: none;
     background-color: #DEF2C8;
 }
@@ -311,7 +371,7 @@ body {
     min-width: calc(206 * var(--u));
     height: calc(86 * var(--u));
     padding: 0 calc(24 * var(--u)) 0 calc(26 * var(--u));
-    margin-top: calc(59 * var(--u));
+    margin-top: calc(59 * var(--g));
     gap: calc(26 * var(--u));
     border-radius: calc(16 * var(--u));
     background: linear-gradient(to right, #7A9E18, #9DCF14);
@@ -321,14 +381,14 @@ body {
 }
 
 /* Narrow enough that "MY PILI LEAVES" wraps onto two lines like the design
-   (7 letters wide) */
+   (7 letters wide; the extra 1px stops rounding from pushing "PILI" to a third line) */
 #myLeavesBtn span {
-    max-width: calc(98 * var(--u));
+    max-width: calc(98 * var(--u) + 1px);
 }
 
 /* Flag button on this screen sits closer to the green button */
 #homeScreen .lang-btn {
-    margin-top: calc(28 * var(--u));
+    margin-top: calc(28 * var(--g));
 }
 
 /* Small blue "Install App" button (overlaps the flag's empty glow area) */
@@ -629,7 +689,7 @@ body {
 .snap-screen {
     position: relative;
     justify-content: center;
-    padding: calc(72 * var(--u)) 0 calc(40 * var(--u));
+    padding: calc(72 * var(--u)) 0 calc(40 * var(--g));
 }
 
 /* Area above the card holding the speech bubble and Rimu */
@@ -696,14 +756,14 @@ html[lang="fil"][data-mode="upload"] .speech-bubble {
 /* Blue card with the numbered tips */
 .tips-card {
     width: calc(348 * var(--u));
-    padding: calc(48 * var(--u)) calc(20 * var(--u)) calc(48 * var(--u)) calc(24 * var(--u));
+    padding: calc(48 * var(--g)) calc(20 * var(--u)) calc(48 * var(--g)) calc(24 * var(--u));
     border-radius: calc(36 * var(--u));
     background: linear-gradient(to bottom right, #4B78F1, #6892FE);
     box-shadow: 0 0 calc(14 * var(--u)) calc(3 * var(--u)) rgba(100, 141, 249, 0.5);
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: calc(40 * var(--u));
+    gap: calc(40 * var(--g));
 }
 
 /* Filipino tips (and the English upload tips) are all two lines,
@@ -772,7 +832,7 @@ html[data-mode="upload"] .tips-card {
 #seeExamplesBtn,
 #startBtn {
     height: calc(56 * var(--u));
-    margin-top: calc(20 * var(--u));
+    margin-top: calc(20 * var(--g));
     padding: 0 calc(25.5 * var(--u));
     border-radius: calc(16 * var(--u));
     background: linear-gradient(to right, #7A9E18, #9DCF14);
@@ -803,7 +863,7 @@ html[data-mode="upload"] #startBtn {
 .examples {
     display: flex;
     flex-direction: column;
-    gap: calc(19 * var(--u));
+    gap: calc(19 * var(--g));
 }
 
 /* Blue card (same look as the tips card) with a title and three photos */
@@ -816,7 +876,7 @@ html[data-mode="upload"] #startBtn {
 }
 
 .examples-title {
-    margin-bottom: calc(11.5 * var(--u));
+    margin-bottom: calc(11.5 * var(--g));
     font-family: "Roboto Mono", monospace;
     font-weight: 500;
     font-size: calc(14 * var(--u));
@@ -985,7 +1045,7 @@ html[lang="fil"] .perm-name {
 .photo-screen {
     position: relative;
     justify-content: center;
-    padding: calc(94 * var(--u)) 0 calc(96 * var(--u));
+    padding: calc(74 * var(--u) + 20 * var(--g)) 0 calc(96 * var(--g));
 }
 
 /* Yellow "? Help" button in the top-right corner */
@@ -1084,14 +1144,14 @@ html[lang="fil"] .perm-name {
 
 /* CAPTURE and UPLOAD look like HomeScreen's buttons; only the spacing differs */
 #takePhotoBtn {
-    margin-top: calc(70 * var(--u));
+    margin-top: calc(70 * var(--g));
 }
 
 /* Green "Analyze" button with the search icon */
 #analyzeBtn {
     min-width: calc(194 * var(--u));
     height: calc(56 * var(--u));
-    margin-top: calc(70 * var(--u));
+    margin-top: calc(70 * var(--g));
     padding: 0 calc(25 * var(--u));
     gap: calc(19 * var(--u));
     background: linear-gradient(to bottom right, #B5DC4A, #8DB12C);
@@ -1104,7 +1164,7 @@ html[lang="fil"] .perm-name {
 
 /* ANALYZE is 4px shorter than CAPTURE, so "or" moves down to stay in place */
 #downloadOrText {
-    margin-top: calc(22 * var(--u));
+    margin-top: calc(22 * var(--g));
 }
 
 /* Gray "Download Image" button with smaller text */
@@ -1322,6 +1382,8 @@ html[lang="fil"] .perm-name {
     height: calc(166 * var(--u));
     background: linear-gradient(to bottom, rgba(234, 255, 211, 0), #EAFFD3 82%);
     pointer-events: none;
+    /* script.js lowers this near the end of the list, so the last card isn't covered */
+    opacity: var(--fade-opacity, 1);
 }
 
 /* ------------------------------
@@ -1537,7 +1599,7 @@ html[lang="fil"] .perm-name {
 /* The bottom padding is 0 so SCAN ANOTHER can touch the bottom edge */
 /* "clip" (not "hidden") so the LEARN MORE bar can stick to the bottom while scrolling */
 .result-screen {
-    padding-top: calc(60 * var(--u));
+    padding-top: calc(60 * var(--g));
     overflow: clip;
 }
 
@@ -1568,9 +1630,9 @@ html[lang="fil"] .perm-name {
 
 /* "100% HEALTHY" in green with a soft green glow */
 .result-title {
-    margin-top: calc(20 * var(--u));
+    margin-top: calc(20 * var(--g));
     font-family: "Outfit", sans-serif;
-    font-weight: calc(800 * var(--u));
+    font-weight: 900;
     font-size: calc(25 * var(--u));
     line-height: calc(28 * var(--u));
     letter-spacing: calc(2.7 * var(--u));
@@ -1587,10 +1649,10 @@ html[lang="fil"] .perm-name {
 /* The two findings, each with a green check icon on the left */
 .result-checks {
     list-style: none;
-    margin-top: calc(35 * var(--u));
+    margin-top: calc(35 * var(--g));
     display: flex;
     flex-direction: column;
-    gap: calc(20 * var(--u));
+    gap: calc(20 * var(--g));
 }
 
 .result-checks li {
@@ -1618,7 +1680,7 @@ html[lang="fil"] .perm-name {
 
 /* "Recommended Action:" in italics */
 .result-action-label {
-    margin-top: calc(49 * var(--u));
+    margin-top: calc(49 * var(--g));
     font-family: "Inter", sans-serif;
     font-style: italic;
     font-weight: calc(400 * var(--u));
@@ -1630,8 +1692,8 @@ html[lang="fil"] .perm-name {
 
 /* The bottom margin keeps at least the design's space above SCAN ANOTHER */
 .result-action {
-    margin-top: calc(15 * var(--u));
-    margin-bottom: calc(57 * var(--u));
+    margin-top: calc(15 * var(--g));
+    margin-bottom: calc(57 * var(--g));
     font-family: "Outfit", sans-serif;
     font-weight: 700;
     font-size: calc(18 * var(--u));
@@ -1669,7 +1731,7 @@ html[lang="fil"] .perm-name {
 
 /* Starts lower than ScannedScreenH to make room for the back arrow */
 .diseased-screen {
-    padding-top: calc(80 * var(--u));
+    padding-top: calc(74 * var(--u) + 6 * var(--g));
 }
 
 /* "100% [DISEASE]" in red with a soft red glow */
@@ -1679,12 +1741,12 @@ html[lang="fil"] .perm-name {
 }
 
 .severity-label {
-    margin-top: calc(37 * var(--u));
+    margin-top: calc(37 * var(--g));
 }
 
 /* The severity level under "Severity Level:" */
 .result-value {
-    margin-top: calc(8 * var(--u));
+    margin-top: calc(8 * var(--g));
     font-family: "Outfit", sans-serif;
     font-weight: 700;
     font-size: calc(18 * var(--u));
@@ -1694,14 +1756,14 @@ html[lang="fil"] .perm-name {
 }
 
 .symptoms-label {
-    margin-top: calc(29 * var(--u));
+    margin-top: calc(29 * var(--g));
 }
 
 /* Same text style as the recommended action; the red bar comes after it */
 .key-symptoms {
     max-width: calc(300 * var(--u));
-    margin-top: calc(8 * var(--u));
-    margin-bottom: calc(46 * var(--u));
+    margin-top: calc(8 * var(--g));
+    margin-bottom: calc(46 * var(--g));
 }
 
 /* Red bar stuck to the bottom of the screen with a red glow.

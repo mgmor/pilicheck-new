@@ -4,7 +4,7 @@
 
 // Change this number every time you deploy changed files.
 // A new number makes every user download a fresh, matching set of files.
-const CACHE_VERSION = "v13";
+const CACHE_VERSION = "v14";
 const CACHE_NAME = "pilicheck-" + CACHE_VERSION;
 
 // Files the app needs to run offline.
@@ -28,6 +28,7 @@ const APP_FILES = [
     "/fonts/Outfit-Bold.ttf",
     "/fonts/Outfit-SemiBold.ttf",
     "/fonts/Outfit-ExtraBold.ttf",
+    "/fonts/Outfit-Black.ttf",
     "/fonts/Inter-Italic.ttf",
     "/media/logoTextNew.png",
     "/media/filiBtn.png",
@@ -65,13 +66,18 @@ const APP_FILES = [
 
 // If any file fails to download, the whole install fails,
 // and the previous working version stays in use.
+// Once every file is saved, the new version takes over right away
+// (instead of waiting until the app is fully closed), so the update
+// shows the next time the app is opened or reloaded.
 self.addEventListener("install", (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            // "reload" skips the browser's normal cache so we always save the newest files.
-            const requests = APP_FILES.map((url) => new Request(url, { cache: "reload" }));
-            return cache.addAll(requests);
-        })
+        caches.open(CACHE_NAME)
+            .then((cache) => {
+                // "reload" skips the browser's normal cache so we always save the newest files.
+                const requests = APP_FILES.map((url) => new Request(url, { cache: "reload" }));
+                return cache.addAll(requests);
+            })
+            .then(() => self.skipWaiting())
     );
 });
 
