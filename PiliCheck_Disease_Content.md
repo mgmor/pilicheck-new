@@ -1,6 +1,36 @@
 # PiliCheck – Disease Result Content (English + Filipino)
 
-Handoff for implementation. The same content is in `pilicheck_disease_content.json` (machine-readable). Keep all text bundled inside the app so it works offline; only the Sources links need internet.
+Source text for the disease result screens. Keep all text bundled inside the app so it works offline; only the Sources links need internet.
+
+## Implementation status (as of 2026-12-14, commit 6ae6d33)
+
+All content below is **implemented**. If you change text here, change it in the code too (and vice versa).
+
+| What | Where it lives in the code |
+|---|---|
+| Per-disease text (symptoms, what happened, what can I do, prevent, something else, sources) | `js/diseases.js` → `DISEASE_INFO` (keys must match model class names exactly) |
+| Shared text (About this result, When to get expert help) | `js/diseases.js` → `SHARED_DISEASE_TEXT` |
+| Severity level names | `js/diseases.js` → `SEVERITY_NAMES` |
+| Section titles / labels (EN + FIL) | `js/script.js` → UI text table (`severityLevel`, `keySymptoms`, `whatHappened`, …) |
+| Severity calculation | `js/script.js` → `SEVERITY_SETTINGS`, `measureSeverity()` |
+| Filling the result screen + drawer | `js/script.js` → `showDiseasedResult()`, `showDiseaseTexts()` |
+| Wrong-photo popups | `index.html` → `#notPiliLeafPopup`, `#notLeafPopup` |
+
+- There is **no** `pilicheck_disease_content.json`; `js/diseases.js` is the machine-readable copy.
+- `js/diseases.js` and `model/*` are cached by `sw.js`, so this content works offline once the app has been loaded.
+
+### Model class labels (from `model/metadata.json`, Teachable Machine)
+
+`Healthy`, `Leaf Spot`, `Anthracnose`, `Leaf Rust`, `Not Pili Lea...`, `Not a Leaf`, `Algal Growth`
+
+- `Not Pili Lea...` is truncated in the exported model. The code matches that exact string (`NOT_PILI_LEAF_CLASS` in `js/script.js`). If the model is retrained with the full name `Not Pili Leaf`, update that constant.
+- The app always shows the single highest-probability class. Below 60% confidence (`LOW_CONFIDENCE_PERCENT` in `js/script.js`), the result title turns a gray gradient and a note appears under it: "PiliCheck is not sure about this result." / "Hindi sigurado ang PiliCheck sa resultang ito." (both result screens).
+
+### Still open
+
+- Filipino button texts: LEARN MORE = ALAMIN PA, CLOSE = ISARA, SHOW SOURCES = TINGNAN ANG PINAGKUNAN.
+- **Severity thresholds not tuned** on real Pili photos yet (still the starting values below).
+- Healthy screen text (`noDisease`, `cleanSurface`, `healthyAction`) lives only in `js/script.js`, not in this doc.
 
 ## Screen layout
 
@@ -10,13 +40,15 @@ Handoff for implementation. The same content is in `pilicheck_disease_content.js
   2. What can I do? → sub-section **How to prevent it**
   3. Could it be something else?
   4. When to get expert help
-  5. Sources (clickable links, compact)
+  5. Sources (clickable links, compact) — implemented as a SHOW SOURCES button that expands a box of links (open in a new tab)
 - Classes with no drawer: **Healthy**, **Not Pili Leaf** ("Only Pili Leaf can be scanned!"), **Not a Leaf** ("The image is not a leaf nor a plant!").
 - Disease names stay in English in both languages.
 
 ## Severity level (computed, not from the model)
 
 percent_affected = diseased_leaf_pixels / leaf_pixels * 100 (leaf pixel = non-background; healthy = HSV hue ~60-170 deg, saturation > ~20%, value > ~20%; everything else on the leaf = diseased). Mild < 10, Moderate 10-25, Severe > 25. If a disease is detected but percent ~0, show Mild. Thresholds must be tuned on our own photos.
+
+How the code does it (`measureSeverity()` in `js/script.js`): takes the same center square the model sees, shrinks it to 200×200, then for each pixel: saturation < 20% or brightness < 20% → background; hue between 170° and 330° (blue–pink, e.g. sky) → background; otherwise it is leaf, and leaf pixels outside hue 60–170° count as diseased. Only the level name is shown on screen, not the percent. Severity is only computed for the four disease classes.
 
 **Severity Level (English)**
 

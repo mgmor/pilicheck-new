@@ -2,6 +2,7 @@
 // ELEMENTS
 // ------------------------------
 
+const languageScreen = document.getElementById("languageScreen");
 const continueScreen = document.getElementById("continueScreen");
 const permsScreen = document.getElementById("permsScreen");
 const homeScreen = document.getElementById("homeScreen");
@@ -78,6 +79,7 @@ const allowBtn = document.getElementById("allowBtn");
 const allowText = document.getElementById("allowText");
 const allowCheck = document.getElementById("allowCheck");
 const languageButtons = document.querySelectorAll(".lang-btn");
+const chooseLanguageButtons = document.querySelectorAll(".choose-lang-btn");
 
 const installPopup = document.getElementById("installPopup");
 const iosSteps = document.getElementById("iosSteps");
@@ -175,6 +177,7 @@ const translations = {
         recommendedAction: "Recommended Action:",
         healthyAction: "Continue regular watering,\nsunlight exposure, and\nstandard soil fertilization.",
         scanAnother: "SCAN ANOTHER",
+        lowConfidence: "PiliCheck is not sure about this result.",
         severityLevel: "Severity Level:",
         keySymptoms: "Key Symptoms:",
         learnMore: "LEARN MORE",
@@ -264,19 +267,19 @@ const translations = {
         recommendedAction: "Inirerekomendang Gawin:",
         healthyAction: "Ipagpatuloy ang regular na\npagdidilig, pagpapaaraw, at\nkaraniwang pag-aabono ng lupa.",
         scanAnother: "MAG-SCAN MULI",
+        lowConfidence: "Hindi sigurado ang PiliCheck sa resultang ito.",
         // ScannedScreenD (from PiliCheck_Disease_Content.md).
-        // LEARN MORE, CLOSE and SHOW SOURCES stay in English until their Filipino text is provided.
         severityLevel: "Antas ng Sakit:",
         keySymptoms: "Pangunahing Sintomas:",
-        learnMore: "LEARN MORE",
-        close: "CLOSE",
+        learnMore: "ALAMIN PA",
+        close: "ISARA",
         whatHappened: "ANO ANG NANGYARI?",
         whatCanIDo: "ANO ANG MAGAGAWA KO?",
         aboutResult: "Tungkol sa resultang ito:",
         prevent: "Paano ito maiiwasan?",
         somethingElse: "MAAARI KAYANG IBANG SAKIT ITO?",
         expertHelp: "KAILAN HIHINGI NG TULONG SA EKSPERTO?",
-        showSources: "SHOW SOURCES",
+        showSources: "TINGNAN ANG PINAGKUNAN",
         downloadImage: "I-DOWNLOAD",
         noCamera: "Walang nakitang camera sa device na ito. Maaari ka pa ring mag-upload ng mga larawan.",
         attachCamera: "Magkabit muna ng camera, saka pindutin ang \"SIGE\" sa ibaba at pindutin muli ang \"KUHANAN\".",
@@ -492,9 +495,6 @@ function applyLanguage(language) {
         showDiseaseTexts();
     }
 
-    // Remember the language for the next visit.
-    localStorage.setItem("language", language);
-
     // Longer or shorter texts can change whether the screen fits.
     fitScreenHeight(currentScreen);
 }
@@ -662,7 +662,14 @@ async function goToScreen(nextScreen, fadeTime = FADE_TIME) {
 
 // Fades the current screen while changing the language.
 function switchLanguage(language) {
+    rememberLanguage(language);
     fadeAndChange(() => applyLanguage(language));
+}
+
+// Saves the chosen language for the next visit.
+// (Until one is saved, the app starts at LanguageScreen.)
+function rememberLanguage(language) {
+    localStorage.setItem("language", language);
 }
 
 // Sets which tips flow and texts the SnapTips screens use, and updates the texts.
@@ -810,6 +817,17 @@ myLeavesBtn.addEventListener("click", () => goToScreen(myLeavesScreen));
 
 languageButtons.forEach((button) => {
     button.addEventListener("click", () => switchLanguage(button.dataset.language));
+});
+
+// LanguageScreen's English and Filipino: use that language, then go to E.ContinueScreen.
+chooseLanguageButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        rememberLanguage(button.dataset.language);
+        fadeAndChange(() => {
+            applyLanguage(button.dataset.language);
+            enterScreen(continueScreen);
+        }, FADE_TIME, takeSlide());
+    });
 });
 
 // ------------------------------
@@ -1271,6 +1289,9 @@ const HEALTHY_CLASS = "Healthy";
 const NOT_PILI_LEAF_CLASS = "Not Pili Lea...";
 const NOT_LEAF_CLASS = "Not a Leaf";
 
+// Results below this confidence (in %) are shown in gray with a "not sure" note.
+const LOW_CONFIDENCE_PERCENT = 60;
+
 // The model is only loaded once; later scans reuse it.
 let modelLoading = null;
 
@@ -1483,6 +1504,23 @@ function setRetake(isRetake) {
 }
 
 // ------------------------------
+// LOW CONFIDENCE (both result screens)
+// ------------------------------
+
+const healthyTitle = document.getElementById("healthyTitle");
+const diseasedTitle = document.getElementById("diseasedTitle");
+const lowConfidenceH = document.getElementById("lowConfidenceH");
+const lowConfidenceD = document.getElementById("lowConfidenceD");
+
+// When the model is not sure, the result title turns gray
+// and the "not sure" note shows under it.
+function showConfidenceLook(title, note, percent) {
+    const isLowConfidence = percent < LOW_CONFIDENCE_PERCENT;
+    title.classList.toggle("low-confidence", isLowConfidence);
+    note.hidden = !isLowConfidence;
+}
+
+// ------------------------------
 // SCANNEDSCREENH (healthy result)
 // ------------------------------
 
@@ -1490,6 +1528,7 @@ function setRetake(isRetake) {
 function showHealthyResult(photo, result) {
     resultPhotoH.src = photo;
     healthyPercent.textContent = result.percent + "%";
+    showConfidenceLook(healthyTitle, lowConfidenceH, result.percent);
 }
 
 // The round button on the photo saves it to the device (same as DOWNLOAD IMAGE).
@@ -1512,6 +1551,7 @@ scanAnotherBtnH.addEventListener("click", () => {
 function showDiseasedResult(photo, result) {
     resultPhotoD.src = photo;
     diseasePercent.textContent = result.percent + "%";
+    showConfidenceLook(diseasedTitle, lowConfidenceD, result.percent);
     shownDisease = result;
     showDiseaseTexts();
 }
@@ -2107,8 +2147,12 @@ applyLanguage(savedLanguage === "fil" ? "fil" : "en");
 
 // After a refresh, return to the screen the user was on.
 // sessionStorage is cleared when the site is closed, so a new visit
-// always starts at E.ContinueScreen.
+// starts at E.ContinueScreen (or LanguageScreen if no language was chosen yet).
 let savedScreen = document.getElementById(sessionStorage.getItem("currentScreen"));
+
+if (!savedScreen && savedLanguage === null) {
+    savedScreen = languageScreen;
+}
 
 // A refresh stops the analyzing, so go back to ScanScreen with the photo.
 if (savedScreen === scanningScreen) {

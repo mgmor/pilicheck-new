@@ -21,7 +21,38 @@
 </head>
 <body>
 
-    <!-- E.ContinueScreen: the first screen users see -->
+    <!-- LanguageScreen: shown before E.ContinueScreen, only until a language is chosen.
+         Its texts are in both languages, so they don't change with the language. -->
+    <main id="languageScreen" class="screen" hidden>
+        <div class="language-spacer-top"></div>
+
+        <p class="language-title">Choose a Language<br>•<br>Pumili ng Wika</p>
+
+        <!-- Hand-drawn arrow pointing down at the buttons -->
+        <svg class="language-arrow" viewBox="0 0 34 70" aria-hidden="true">
+            <path d="M14.5 3 Q15 40 16.5 66.5 M4.5 54.5 L16.5 66.5 L29.5 54.5" fill="none"
+                stroke="#000000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <button id="chooseEnglishBtn" class="choose-lang-btn" type="button" data-language="en">
+            <img src="media/engFlag.png" alt="">
+            <span>English</span>
+        </button>
+        <button id="chooseFilipinoBtn" class="choose-lang-btn" type="button" data-language="fil">
+            <img src="media/filFlag.png" alt="">
+            <span>Filipino</span>
+        </button>
+
+        <p class="language-note">You can still change the
+language later.
+
+Maaari mo pa rin
+palitan ang wika mamaya.</p>
+
+        <div class="language-spacer-bottom"></div>
+    </main>
+
+    <!-- E.ContinueScreen: the first screen users see after choosing a language -->
     <main id="continueScreen" class="screen">
         <div class="spacer-top"></div>
 
@@ -322,9 +353,11 @@ in weird and bad results</p>
         </div>
 
         <!-- script.js puts the model's confidence (like "100%") in the first span -->
-        <p class="result-title healthy-title">
+        <p id="healthyTitle" class="result-title healthy-title">
             <span id="healthyPercent">100%</span> <span data-text="healthy">HEALTHY</span>
         </p>
+        <!-- Shown only when the model is not sure (see LOW_CONFIDENCE_PERCENT in script.js) -->
+        <p id="lowConfidenceH" class="low-confidence-note" data-text="lowConfidence" hidden>PiliCheck is not sure about this result.</p>
 
         <ul class="result-checks">
             <li>
@@ -370,9 +403,11 @@ standard soil fertilization.</p>
         </div>
 
         <!-- script.js puts the model's confidence (like "100%") in the first span -->
-        <p class="result-title diseased-title">
+        <p id="diseasedTitle" class="result-title diseased-title">
             <span id="diseasePercent">100%</span> <span id="diseaseName"></span>
         </p>
+        <!-- Shown only when the model is not sure (see LOW_CONFIDENCE_PERCENT in script.js) -->
+        <p id="lowConfidenceD" class="low-confidence-note" data-text="lowConfidence" hidden>PiliCheck is not sure about this result.</p>
 
         <p class="result-action-label severity-label" data-text="severityLevel">Severity Level:</p>
         <p id="severityLevel" class="result-value"></p>
